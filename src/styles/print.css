@@ -1,0 +1,54 @@
+/* 인쇄 전용 스타일: A4 세로 1장, UI 숨김, 템플릿만 mm 크기에 맞춰 출력 */
+
+#print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #app,
+  #overlay-root,
+  #toast-root,
+  .skip-link {
+    display: none !important;
+  }
+
+  #print-root {
+    display: block !important;
+  }
+
+  #print-root .print-sheet {
+    width: 210mm;
+    height: 297mm;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* 템플릿 노드는 794×1123px(A4 @96dpi). 페이지(210×297mm ≈ 793.7×1122.5px)보다
+     0.3~0.5px 크므로 아주 살짝 줄여 두 번째 빈 페이지가 생기지 않게 한다. */
+  #print-root .tbl-template,
+  #print-root .tbl-sheet-print {
+    transform-origin: left top;
+    transform: scale(0.9992);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

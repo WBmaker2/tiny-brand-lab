@@ -1,0 +1,32 @@
+{
+  "name": "tiny-brand-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "키워드와 분위기로 이름·팔레트·폰트·심볼을 골라 간판·로고·메뉴판·포스터·브랜드 가이드 카드를 만드는 정적 웹 앱",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:pages": "BASE_PATH=/tiny-brand-lab/ vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "validate:content": "node scripts/validate-content.mjs",
+    "check": "npm run validate:content && npm run typecheck && npm test && npm run build",
+    "icons:app": "node scripts/generate-app-icons.mjs"
+  },
+  "dependencies": {
+    "html-to-image": "2.3.99"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.2"
+  }
+}

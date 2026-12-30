@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+.vite
+.superpowers
+.DS_Store
+*.local
+test-results
+playwright-report
+blob-report
+.playwright

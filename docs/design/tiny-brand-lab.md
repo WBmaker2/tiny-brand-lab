@@ -2,8 +2,8 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 문서 버전 | 0.1 (초안) |
-| 작성일 | 2026-12-30 |
+| 문서 버전 | 0.2 (구현 반영) |
+| 작성일 | 2026-12-30 (0.2: 2026-12-31) |
 | 앱 유형 | 정적 웹 앱(PWA), 서버·API·AI 없음, SVG·DOM·Canvas·오픈 라이선스 폰트 기반 |
 | 대상 사용자 | 초등 고학년~고등학생, 미술·창의적 체험활동·진로(창업) 교사 |
 | 한 줄 소개 | 키워드와 분위기를 고르면 이름 후보가 나오고, 팔레트·폰트·SVG 아이콘으로 간판·로고·메뉴판·포스터·브랜드 카드를 30분 안에 완성하는 브랜딩 스튜디오 |
@@ -72,7 +72,9 @@
 
 ## 3. 기능 요구사항
 
-### 3.1 MVP (Phase 1 — 이름·브랜드 키트)
+### 3.1 MVP (Phase 1~3 — 이름·브랜드 키트·내보내기·배포)
+
+> 구현 계획 D1에 따라 출시 범위(MVP)는 §10의 Phase 1~3이다. Phase 1은 데이터·이름 후보·홈/설정 화면, Phase 2는 키트 편집·템플릿 5종·대비 점검, Phase 3은 PNG·A4 인쇄·저장 마무리·PWA·배포를 뜻한다.
 
 - [ ] **홈/브랜드 목록**: 새 브랜드 만들기, 저장한 브랜드(최대 10개, 로고 썸네일·이름·수정 시각), 최근 템플릿, `브랜드 가이드 카드` 안내, 도움말·라이선스
 - [ ] **브랜드 설정(1단계)**
@@ -146,12 +148,14 @@
 - **단어 은행** (`src/data/naming.ts`):
   - `prefixes` / `suffixes` 분위기별: 귀여움(`-콩`, `-몽`, `-푸딩`, `-토끼`, `솜-`, `포근-`), 단정(`-공방`, `-스튜디오`, `-하우스`, `-룸`, `담은-`), 유쾌(`-클럽`, `-팩토리`, `-연구소`, `-랜드`, `번쩍-`), 전통(`-당`, `-헌`, `-재`, `-방`, `-정`, `온-`)
   - `modifiers` (분위기·키워드와 무관하게 2~4자): `작은`, `매일`, `한입`, `반달`, `초록`, `고요한`, `신나는`, `우리` 등
-- **생성 패턴 5개**(각 후보마다 다른 패턴을 우선 배정):
-  1. `키워드1 + 접미사` (예: 구름 + 팝 → "구름팝")
-  2. `수식어 + 키워드2` (예: 작은 + 팝콘 → "작은팝콘")
-  3. `키워드1 + 키워드2` (예: 구름 + 팝콘 → "구름팝콘", 12자 이하로 자름)
-  4. `키워드1의 첫 음절 + 접미사` (예: 구 + 름? 단순 첫 글자 조합 "구공방"처럼 어색하면 사용하지 않음; 대신 `키워드1 + 수식어` 패턴)
-  5. `수식어 + 키워드1 + 접미사` (12자 이하일 때만)
+- **생성 패턴 5개**(각 후보마다 다른 패턴을 우선 배정, 구현 계획 D2):
+  1. `kw1+suffix` — 키워드1 + 접미사 (예: 구름 + 팝 → "구름팝")
+  2. `mod+kw2` — 수식어 + 키워드2 (예: 작은 + 팝콘 → "작은팝콘")
+  3. `kw1+kw2` — 키워드1 + 키워드2 (예: 구름 + 팝콘 → "구름팝콘")
+  4. `kw2+kw1` — 키워드2 + 키워드1 (예: 팝콘 + 구름 → "팝콘구름")
+  5. `mod+kw1` — 수식어 + 키워드1 (예: 한입 + 구름 → "한입구름")
+  - 대체 패턴은 `mod+kw1+suffix`(예: 한입구름팝, 12자 이하일 때만)다. 패턴으로 5개를 채우지 못하면 키워드 원형 조합 → 수식어 조합 → 분위기별 안전 후보 순으로 채운다.
+  - 키워드 자체가 차단 목록에 걸리면 그 키워드는 이름에 쓰지 않고 안전한 낱말("우리", "가게")로 바꿔 후보를 만든다.
 - **자연스러움 규칙**: 한글 2~12자(영문·숫자 입력은 그대로 허용, 공백 1칸까지), 같은 글자 3연속 금지, 후보 간 중복 금지, 비속어·혐오·유명 브랜드 차단 목록에 걸리면 다시 생성(최대 50회 시도 후 안전 후보).
 - **결정적**: `seed = fnv1a(JSON.stringify({ k1, k2, tone, variant }))`, 시드 RNG로 패턴·접미사·수식어 선택. 같은 입력·variant = 같은 5개 후보. `다른 느낌 보기`는 `variant+1`.
 
@@ -160,7 +164,8 @@ type NameCandidate = {
   id: string;
   name: string;          // 2~12자
   feel: string;          // 한 줄 느낌 ≤ 40자
-  pattern: "kw1+suffix" | "mod+kw2" | "kw1+kw2" | "kw1+mod" | "mod+kw1+suffix";
+  pattern: "kw1+suffix" | "mod+kw2" | "kw1+kw2" | "kw2+kw1" | "mod+kw1" | "mod+kw1+suffix";
+  reason: string;        // 추천 이유 (예: "키워드 ‘구름’ + 귀여움 접미사 ‘-팝’")
   soundHint?: string;    // "짧고 발음하기 쉬워요" 등 ≤ 40자
 };
 ```
@@ -170,13 +175,15 @@ type NameCandidate = {
 ### 4.3 팔레트·폰트·심볼 규칙
 
 - **팔레트 토큰**: `primary`, `secondary`, `accent`, `background`, `text`. 프리셋 12종(예: `버터 팝콘`, `솜사탕 하늘`, `숲속 공방`, `달빛 먹색`, `복숭아 식탁`, `바다 유리`, `크림 도서관`, `들꽃 시장`, `네이비 스튜디오`, `한지 다방`, `레몬 축제`, `밤하늘 전시`)은 각각 이름·느낌 1줄·5색(hex)을 가진다.
-- **대비 계산**: WCAG 상대 휘도 공식 사용, `text`/`background` 대비 ≥ 4.5:1(큰 제목만 쓰는 영역은 3:1 이상 허용하되 본문·메뉴 가격 등은 4.5:1 권장). 미달 시 `대비 경고` 배지, `고치기`는 `text` 색을 흰색/검정 중 대비가 큰 쪽 또는 명도를 단계적으로 조정해 4.5:1 이상이 되는 첫 색을 제안한다. 사용자는 경고를 무시할 수 있고 인쇄·PNG 전 확인 모달을 한 번 본다.
+- **대비 계산**: WCAG 상대 휘도 공식 사용, `text`/`background` 대비 ≥ 4.5:1(큰 제목만 쓰는 영역은 3:1 이상 허용하되 본문·메뉴 가격 등은 4.5:1 권장). 미달 시 `대비 경고` 배지, `고치기`는 `text` 색을 흰색/검정 중 대비가 큰 쪽 또는 명도를 단계적으로 조정해 4.5:1 이상이 되는 첫 색을 제안한다. 사용자는 경고를 무시할 수 있고 인쇄·PNG 전 확인 모달을 한 번 본다. 경고를 무시한 확인 상태(`contrastAcknowledged`)는 팔레트나 글자·배경색이 바뀌면 다시 풀린다. 설정에서 `대비 경고 보여 주기`를 끄면 경고 배너와 확인 모달을 생략한다(구현 계획 D11).
+- **포인트색 점검**: `accent`는 큰 글자·그래픽 강조에 쓰므로 `background`와 3:1 이상을 점검한다. 대비 기능을 경험할 수 있도록 `솜사탕 하늘`은 accent/background(2.08:1), `레몬 축제`는 text/background(1.39:1)를 일부러 낮췄다. 추천 팔레트 3개에는 읽기 어려운 팔레트를 넣지 않는다. 템플릿의 배지·안내 문구처럼 작은 글자는 4.5:1을 넘는 색을 자동으로 고른다.
 - **폰트 페어 4종(OFL)** — `src/data/fonts.ts`에 라이선스·출처 포함:
   - `clean`: Gowun Dodum(제목·본문) — 단정하고 읽기 편함
   - `cute`: Jua(제목) + Gowun Dodum(본문) — 동글동글 귀여움
   - `fun`: Black Han Sans(제목) + Gowun Dodum(본문) — 굵고 활기참
   - `traditional`: Nanum Myeongjo(제목·본문) — 명조·차분함
-  - 폰트는 `@font-face` 로컬 woff2, `font-display: swap`, `OFL.txt` 포함. 편집 화면 진입 시 필요한 폰트만 로드하고 `document.fonts.ready` 후 PNG 렌더.
+  - 폰트는 `@font-face` 로컬 woff2, `font-display: swap`, `OFL.txt` 포함. 편집 화면 진입 시 선택한 페어의 글꼴만 로드하고(다른 폰트 선택지의 견본은 마우스를 올리거나 포커스할 때 지연 로드) `document.fonts.ready` 후 PNG 렌더.
+- **woff2 실측 용량(구현 계획 D3)**: Gowun Dodum 445,816B · Jua 368,788B · Black Han Sans 190,352B · Nanum Myeongjo 536,772B(전부 완성 글리프, 400 단일 웨이트). 모두 1.5MB 미만이라 서브셋 없이 사용한다. 데이터 출처는 Google Fonts 저장소(각 `public/fonts/<폰트>/OFL.txt`).
 - **심볼 24종**: 단순 도형·선 조합으로 자체 제작한 SVG(`currentColor` 사용, viewBox 0 0 64 64). 24종 ID·한국어 이름·태그(음식/자연/학용/활동/생활) 목록을 `src/data/icons.ts`에 정의, 검증 스크립트로 중복·누락·외부 URL 참조 금지 확인.
 - **모양 배지**: `none` / `circle` / `rounded-square` / `drop` — 심볼 뒤 배경은 `primary` 또는 `secondary`, 심볼 색은 `accent`/`background`/`text` 토큰 중 자동 대비 선택(대비 낮으면 경고).
 - **워드마크 배치**: `horizontal`(심볼 왼쪽·이름 오른쪽) / `stacked`(심볼 위·이름 아래) / `wordmarkOnly`(이름만).
@@ -186,21 +193,23 @@ type NameCandidate = {
 | 템플릿 | 크기·비율 | 필수/선택 텍스트 | PNG | 인쇄 |
 | --- | --- | --- | --- | --- |
 | 간판 | 1200×400 (3:1) | 이름(필수), 슬로건(선택) | 2400×800 PNG | 가로 인쇄 CSS(선택) |
-| 로고 카드 | 1080×1080 (1:1) | 이름, 심볼 | 1080×1080 또는 2048×2048 PNG(투명 옵션) | — |
-| 메뉴판 | A4 세로 | 이름·슬로건, 메뉴 3~8개(이름·가격 필수, 설명 선택) | 1240×1754 PNG(선택) | A4 인쇄(PDF) |
-| 포스터 | A4 세로 | 행사 제목·날짜/시간/장소·한 줄 소개 | 1240×1754 PNG(선택) | A4 인쇄(PDF) |
+| 로고 카드 | 1080×1080 (1:1) | 이름, 심볼(또는 심볼만) | 1080×1080 또는 2048×2048 PNG(투명 옵션) | — |
+| 메뉴판 | A4 세로 | 이름·슬로건, 메뉴 3~8개(이름·가격 필수, 설명·배지 선택), 하단 안내문(선택 ≤ 60자) | 1240×1754 PNG(선택) | A4 인쇄(PDF) |
+| 포스터 | A4 세로 | 행사 제목(필수), 한 줄 소개·날짜·시간·장소(선택, 비면 그 줄을 숨김) | 1240×1754 PNG(선택) | A4 인쇄(PDF) |
 | 브랜드 가이드 카드 | A4 세로 | 로고·팔레트 hex·폰트·슬로건·팁 | — | A4 인쇄(PDF) |
 
-- 모든 템플릿은 **좌우 여백·안전 영역**을 고정하고(`margin 8%`), 텍스트 길이에 따라 자동 줄바꿈·글자 크기 축소(최소 크기 이하가 되면 입력 길이를 줄이도록 안내). 텍스트 넘침·잘림 금지(테스트).
+- 모든 템플릿은 **좌우 여백·안전 영역**을 고정하고, 텍스트 길이에 따라 자동 줄바꿈·글자 크기 축소(최소 크기 이하가 되면 입력 길이를 줄이도록 안내). 텍스트 넘침·잘림 금지(테스트).
+- **입력 검증 규칙(구현 계획 D9·D10)**: 메뉴 가격은 숫자(콤마 허용) 또는 `문의`만 저장하고 숫자는 `{n}원`으로 표시한다. 메뉴가 3개 미만이거나 이름·가격이 비면 미리보기에 안내를 띄우고 메뉴판 PNG·인쇄를 막는다(최대 8개). 포스터는 행사 제목만 필수이고 비어 있는 선택 항목은 빼고 인쇄 전 문장으로 안내한다.
+- **로고 카드 PNG 크기(구현 계획 D6)**: 노드는 1080×1080 고정, `1080×1080`(배율 1) 또는 `2048×2048`(배율 2048/1080)을 고른다. 메뉴판·포스터 1240×1754 배율은 1754/1123(내림 처리 보정)이다.
 - 배경 패턴 3종: `solid` / `dots` / `stripes` — 팔레트 색을 옅게 섞어 자동 생성(외부 이미지 없음).
-- PNG 생성: 템플릿 DOM을 오프스크린에 렌더하고 `html-to-image`(MIT, 클라이언트)의 `toPng`로 저장. 폰트 로드(`document.fonts.ready`) 후 실행. 투명 배경은 `backgroundColor: undefined`·`pixelRatio` 옵션 사용. 파일명 `tiny-brand_{template}_{YYYYMMDD}.png`(예: `tiny-brand_sign_20261230.png`).
+- PNG 생성: 템플릿 DOM을 오프스크린에 렌더하고 `html-to-image`(MIT, 클라이언트)의 `toBlob`로 저장(청크는 PNG 저장 때만 지연 로드). 폰트 로드(`document.fonts.ready`) 후 실행하고, 폰트를 data URL로 심은 `fontEmbedCSS`를 넘겨 오프라인·엄격한 CSP에서도 같은 글꼴로 저장되게 한다. 투명 배경은 `backgroundColor: undefined`·`pixelRatio` 옵션 사용. 파일명 `tiny-brand_{template}_{YYYYMMDD}.png`(예: `tiny-brand_sign_20261230.png`).
 - A4 인쇄: `@page { size: A4 portrait; margin: 0 }`, 템플릿을 mm 단위로 렌더, `@media print`에서 편집 UI 숨김. 브라우저 "PDF로 저장"으로 배포.
-- 프로젝트 JSON(Phase 4): `{ format:"tiny-brand-lab", version:1, brand }` 1MB 이하, 스키마·문자열 길이·색 hex·아이콘 ID·폰트 ID·메뉴 개수 검증 후 가져오기. 이미지 데이터 없음(모두 벡터·텍스트).
+- 프로젝트 JSON(Phase 4): `{ format:"tiny-brand-lab", version:1, exportedAt, project }` 1MB 이하, 스키마·문자열 길이·색 hex·아이콘 ID·폰트 ID·메뉴 개수 검증 후 **새 ID·시각을 발급해 새 브랜드로** 가져오기. 이미지 데이터 없음(모두 벡터·텍스트). 파일명 `tiny-brand_project_{YYYYMMDD}.json`.
 
 ### 4.5 저장·검증 규칙
 
-- 브랜드 프로젝트 최대 10개, 각 프로젝트는 `id, createdAt, updatedAt, stage, settings(keywords, tone, variant), name, nameSource("generated"|"custom"), slogan, paletteId, customPalette, fontPair, symbol{id,size,badge,colorToken}, layout, menuItems[], posterFields{}, template, contrastAcknowledged`를 포함.
-- 자동 저장 1초? MVP `500ms` 디바운스, 저장 실패(용량) 시 배너. 삭제 2차 확인. 전체 초기화 2차 확인.
+- 브랜드 프로젝트 최대 10개, 각 프로젝트는 `id, createdAt, updatedAt, stage, useCase, keywords, tone, variant, name, nameSource("generated"|"custom"), slogan, paletteId, customPalette, fontPair, symbol{id,size,badge,colorToken}, layout, backgroundPattern, contrastAcknowledged, activeTemplate, menuItems[], menuNote, poster{}, signAlign, logoMode, logoTransparent, logoPngSize, menuLayout, posterLayout`를 포함한다(구현하며 템플릿 배치 변형·하단 안내문·로고 PNG 크기 필드를 추가).
+- 자동 저장 500ms 디바운스, `pagehide`·`visibilitychange(hidden)`에서 즉시 저장. 저장 실패(용량) 시 배너 안내 후 메모리 상태 유지. 삭제·전체 초기화는 확인 대화상자(2차 확인). 프로젝트가 10개일 때 새 브랜드·복제·가져오기는 가장 오래 전에 수정한(`updatedAt` 최소) 브랜드 삭제를 확인받는다(구현 계획 D8). 설정·이름 후보 단계 초안은 `sessionStorage`의 `tiny-brand-lab:v1:draft`에만 둔다(구현 계획 D7).
 - 내장 데이터 검증(`scripts/validate-content.mjs`): 키워드 태그 40·중복 없음, 이름 단어 은행 비어 있지 않음·금칙어 없음, 차단 목록(상표·캐릭터·비속어) 존재, 팔레트 12·토큰 5색 hex 유효, 폰트 4·라이선스 OFL 파일 존재, 아이콘 24·ID/이름 중복 없음·외부 URL 없음, 템플릿 5종 정의 완전성.
 - 접근성/대비: 모든 프리셋 팔레트는 기본 텍스트/배경 대비 4.5:1 이상을 권장하되, 일부는 일부러 미달로 두어 `대비 경고·고치기` 기능을 경험하게 할 수 있다(경고 문구와 수정 제안 필수).
 
@@ -225,6 +234,8 @@ type NameCandidate = {
 │    꼭 확인하세요.                               │
 └──────────────────────────────────────────────┘
 ```
+
+- 구현하며 홈 하단에 `업데이트 내역`(docs/UPDATELOG.md 기반 모달, 구현 계획 D12)·`교사 가이드`·`도움말`·`라이선스`·`JSON 가져오기`·`전체 삭제` 버튼을 두었다. 설정 대화상자에는 글자 크기·움직임 줄이기·대비 경고 보기가 있다.
 
 ### 5.2 브랜드 설정·이름 후보
 
@@ -272,7 +283,8 @@ type NameCandidate = {
 ```
 
 - 오른쪽 설정을 바꾸면 가운데 미리보기가 즉시 갱신된다. 대비가 4.5:1 미만이면 미리보기 상단에 `대비가 낮아요 (2.8:1) · [고치기]` 경고 배너.
-- 템플릿별 추가 입력: 메뉴판 탭 → 메뉴 3~8개 편집(추가/삭제/위아래, 이름·가격·설명·추천 배지), 포스터 탭 → 제목·소개·날짜/시간/장소.
+- 템플릿별 추가 입력: 메뉴판 탭 → 메뉴 3~8개 편집(추가/삭제/위아래, 이름·가격·설명·추천 배지, 하단 안내문), 포스터 탭 → 제목·소개·날짜/시간/장소.
+- 구현하며 추가한 것: 헤더 [설정] 버튼, [후보 이름 다시 보기] 대화상자, [프로젝트 파일 → JSON 내보내기], 템플릿별 배치 변형(간판 정렬·로고 구성/배경/PNG 크기·메뉴 배치·포스터 배치), 미리보기 아래 안내(넘침·저장 불가 이유·빈 포스터 항목·PNG 규격).
 
 ### 5.4 브랜드 가이드 카드(인쇄)
 
@@ -338,7 +350,15 @@ type BrandProject = {
   // 템플릿별
   activeTemplate: "sign" | "logo" | "menu" | "poster" | "guide";
   menuItems: MenuItem[];        // 0~8개(메뉴판 활성 시 3~8 검증)
+  menuNote: string;             // 하단 안내문 ≤ 60자
   poster: { eventTitle: string; intro: string; date: string; time: string; place: string };
+  // 템플릿 배치 변형 (구현하며 추가)
+  signAlign: "left" | "center";
+  logoMode: "full" | "symbolOnly";
+  logoTransparent: boolean;
+  logoPngSize: "1080" | "2048";
+  menuLayout: "classic" | "cards";
+  posterLayout: "center" | "split";
 };
 
 type Settings = { fontSize: "md" | "lg"; reducedMotion: boolean; contrastWarnings: boolean };
@@ -351,9 +371,10 @@ type Settings = { fontSize: "md" | "lg"; reducedMotion: boolean; contrastWarning
 | localStorage | `tiny-brand-lab:v1:projects` | `BrandProject[]` 최대 10개 |
 | localStorage | `tiny-brand-lab:v1:currentId` | 마지막 편집 프로젝트 ID |
 | localStorage | `tiny-brand-lab:v1:settings` | `Settings` |
+| sessionStorage | `tiny-brand-lab:v1:draft` | 설정·이름 후보 단계의 초안(이름 확정 전까지). 탭을 닫으면 사라진다 |
 
 - 로컬 데이터 크기(프로젝트 10개)는 수십 KB. 사용자 이미지 없음.
-- 내보내기 JSON(Phase 4): `{format:"tiny-brand-lab", version:1, exportedAt, project: BrandProject}` 1MB 이하.
+- 내보내기 JSON(Phase 4): `{format:"tiny-brand-lab", version:1, exportedAt, project: BrandProject}` 1MB 이하. `src/export/project-json.ts`.
 
 ### 6.3 내장 데이터
 
@@ -477,16 +498,16 @@ export async function exportTemplatePng(el: HTMLElement, opts: { pixelRatio: num
 
 ### 7.4 이름 생성·대비·템플릿 상세
 
-- 이름 생성: `seed = fnv1a(JSON.stringify({ k1: norm(k1), k2: norm(k2), tone, variant }))` → `mulberry32` RNG. 패턴 순서를 셔플해 5개 후보에 서로 다른 패턴을 우선 배정. 후보는 길이 2~12자, 3연속 같은 글자 금지, 차단 목록 검사. 50회 시도 내 5개를 못 채우면 안전한 기본 패턴(`키워드1+접미사` 등)을 추가로 시도하고 그래도 부족하면 키워드 원형 후보 사용. 정규화: 앞뒤 공백 제거, 연속 공백 1칸, 한글·영문·숫자 외 제어문자 제거.
-- 대비·고치기: `contrastRatio(hexA, hexB)`는 상대 휘도 공식. `suggestReadableText(bg, current)`는 `#111111`·`#ffffff` 후보와 현재 텍스트 색의 명도 조정(±5% 단계) 중 4.5:1을 넘는 첫 후보를 반환. 경고는 `text/background` 외에 `accent`가 작은 글자에 쓰이면 함께 점검.
+- 이름 생성: `seed = fnv1a(JSON.stringify({ k1: norm(k1), k2: norm(k2), tone, variant }))` → `mulberry32` RNG. 패턴 순서를 셔플해 5개 후보에 서로 다른 패턴을 우선 배정(패턴마다 최대 10회 시도). 대체 패턴(`mod+kw1+suffix`) → 키워드 원형 조합 → 수식어 조합 → 분위기별 안전 후보 순으로 채워 항상 5개를 만든다. 후보는 길이 2~12자, 3연속 같은 글자 금지, 차단 목록 검사. 정규화: 앞뒤 공백 제거, 연속 공백 1칸, 한글·영문·숫자 외 제어문자 제거. 구현: `src/domain/naming.ts`.
+- 대비·고치기: `contrastRatio(hexA, hexB)`는 상대 휘도 공식. `suggestReadableText(bg, current, minRatio=4.5)`는 현재 색이 기준을 넘으면 그대로 두고, 아니면 현재 색의 명도를 배경이 밝을 때는 어둡게·어두울 때는 밝게 5%씩 조정해 처음 기준을 넘는 색을 반환한다. 끝내 못 넘으면 `#111111`·`#ffffff`·`#000000` 중 대비가 가장 큰 색을 돌려준다. `paletteWarnings(tokens)`는 `text/background`(4.5:1)와 `accent/background`(3:1)를 점검한다.
 - 템플릿 렌더: 각 템플릿 함수는 `BrandProject` + `renderContext`를 받아 DOM/SVG 문자열 또는 DOM 노드를 만든다. `fitText`로 줄바꿈·글자 크기 자동 조정(최소 크기 미달 시 입력 길이 안내). 테스트에서 긴 이름·긴 슬로건(30자)·메뉴 8개·설명 30자에서 넘침이 없는지 검사.
-- PNG: `await document.fonts.ready` → 대상 노드를 화면 밖 고정 컨테이너에 렌더 → `html-to-image` `toPng(node, { pixelRatio, backgroundColor: transparent ? undefined : palette.background })` → 다운로드. 실패 시 "이미지를 만들지 못했어요. 다시 시도하거나 인쇄로 저장해 주세요."
+- PNG: `await document.fonts.ready` → 대상 노드를 화면 밖 고정 컨테이너에 렌더 → `html-to-image` `toBlob(node, { pixelRatio, backgroundColor: transparent ? undefined : palette.background, fontEmbedCSS, skipFonts })` → 다운로드. `fontEmbedCSS`는 같은 출처(서비스 워커 캐시 포함)에서 읽은 woff2를 data URL로 심은 `@font-face` CSS다. 실패 시 "이미지를 만들지 못했어요. 다시 시도하거나 인쇄로 저장해 주세요." 구현: `src/export/png.ts`.
 - 인쇄: 인쇄 전용 영역에 활성 템플릿(메뉴판·포스터·가이드)을 렌더한 뒤 `window.print()`. `print.css`에서 A4 크기(mm)와 여백을 고정하고 UI 숨김. 인쇄 완료 후 정리.
 - 저장: 변경 후 500ms 디바운스로 `projects` 갱신. 10개 초과 시 "가장 오래된 브랜드를 삭제할까요?" 확인. 11번째 저장 거부 또는 삭제 후 저장.
 
 ### 7.5 보안·개인정보·라이선스
 
-- CSP: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'` (`html-to-image`의 인라인 스타일 복사 때문에 style-src에 unsafe-inline 필요할 수 있음 — 빌드 시 확인하고 가능하면 nonce/축소).
+- CSP(구현 반영, 구현 계획 D4): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'`. 빌드할 때만 `<meta>`로 넣는다(개발 서버 HMR 보호). `connect-src 'self'`는 같은 출처 폰트·캐시를 읽기 위한 것이고, `base-uri 'self'`는 `html-to-image`가 복제 문서에 같은 출처 `<base>`를 넣기 때문이다. 외부 요청은 여전히 0건이며 E2E에서 외부 요청 0건·CSP 위반 0건을 확인한다.
 - 외부 요청 0건, 사용자 업로드 없음. 이름·슬로건·메뉴 텍스트는 `textContent`/SVG `<text>`로만 렌더(HTML 미해석). 길이 제한·제어문자 제거.
 - 상표·모방: 차단 목록에는 유명 브랜드·캐릭터 이름을 포함하되 목록 자체를 UI에 노출하지 않는다. 홈·이름 후보·가이드·도움말에 "이 이름은 아이디어이며 상표·상호 검색은 별도로 확인" 문구 고정. 실제 브랜드 로고·캐릭터 아이콘을 넣지 않는다.
 - 라이선스: 폰트 4종 OFL 전문과 출처를 `public/fonts/`·`docs/LICENSES.md`에 포함하고 앱 내 라이선스 화면에 표시. 아이콘·패턴·팔레트는 자체 제작임을 명시. `html-to-image` 등 오픈 소스 라이선스 목록 표시.
