@@ -9,6 +9,8 @@
 | 예상 공수 | Phase 1~3 약 3.5~4일, Phase 4 약 1~1.5일 |
 | 기술 스택 | Vite + TypeScript(Vanilla) + DOM/SVG, `html-to-image`, OFL woff2 4종, localStorage, PWA |
 
+> **진행 현황 (2026-12-31)**: Phase 1~3 완료·배포됨 — https://wbmaker2.github.io/tiny-brand-lab/ . Phase 4 중 P4-01(JSON)·P4-04(후보 비교 카드)·P4-05(교사 가이드·상표 체크리스트) 완료. P4-02(추가 템플릿)·P4-03(콘텐츠 확장)·P4-06(다국어)은 후속 선택 과제로 남김. 실제 iOS/Android 기기 확인(P3-05)은 미완.
+
 ---
 
 ## 1. 구현 전략
@@ -216,7 +218,7 @@ src/app/router.ts ─▶ src/main.ts
 - [x] **P3-03 저장·프로젝트 관리 마무리 (1h)** — 10개 상한 확인(D8), 복제·이름 변경·삭제 2차 확인·전체 초기화 2차 확인, 저장 실패 배너, `pagehide`·`visibilitychange` flush, 설정 저장.
 - [x] **P3-04 PWA·CSP (1.5h)** — 매니페스트, 앱 아이콘 192/512/maskable/apple-touch-icon, 서비스 워커(D5), 폰트 런타임 캐시, 빌드 시 CSP 주입(D4), 오프라인 새로고침·편집·PNG·인쇄 확인, 외부 요청 0건 확인.
 - [ ] **P3-05 전체 QA·수정 (1.5h)** — Chromium E2E·axe·320px·키보드·오프라인 검증 완료. 실제 iOS/Android 기기 확인은 남음 — 설계 §9.2 E2E 전체, `@axe-core/playwright` 주요 화면 스캔(치명 위반 0), iOS Safari·Android Chrome 실기기(폰트·PNG 저장·인쇄 PDF), 설계 §9.3 수동 QA, Lighthouse PWA/성능 참고 측정.
-- [ ] **P3-06 배포·문서 (1h)** — git 저장소·원격 정리와 `base` 경로 확정, `npm run check && npm run test:e2e` 후 GitHub Pages 배포, 배포 URL 스모크 테스트, `README.md`·`docs/LICENSES.md`·`docs/UPDATELOG.md` 정리. 배포 보고에 전체 URL을 포함한다.
+- [x] **P3-06 배포·문서 (1h)** — git 저장소·원격 정리와 `base` 경로 확정, `npm run check && npm run test:e2e` 후 GitHub Pages 배포, 배포 URL 스모크 테스트, `README.md`·`docs/LICENSES.md`·`docs/UPDATELOG.md` 정리. 배포 보고에 전체 URL을 포함한다.
 - [x] **P3-07 설계 문서 정합화** — D4·D5·D8 반영 및 실측값(폰트 용량·첫 로드 시간) 기록.
 
 **완료 기준(게이트)**
@@ -306,7 +308,7 @@ Phase 3 배포 전에 아래 항목을 모두 확인한다.
 - [x] 라이선스 화면(OFL 4종·`html-to-image`·자체 제작 고지)과 `docs/LICENSES.md` 일치
 - [x] 상표 안내 문구(홈·후보·가이드·도움말·가이드 카드) 확인
 - [x] 업데이트 내역 버튼·모달 동작, `docs/UPDATELOG.md` 최신 내용 반영
-- [ ] 배포 URL 접근 가능, 배포 보고에 전체 URL 포함
+- [x] 배포 URL 접근 가능, 배포 보고에 전체 URL 포함
 
 ---
 

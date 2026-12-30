@@ -613,3 +613,44 @@ export async function exportTemplatePng(el: HTMLElement, opts: { pixelRatio: num
 - 와플의 생활·창작 웹앱 및 학급 가게·축제 준비 흐름 — 2026-12-23/24 확인
 - 폰트 라이선스: Gowun Dodum·Jua·Black Han Sans·Nanum Myeongjo는 OFL(Open Font License) 배포 폰트로 사용, 앱에 라이선스 전문 포함
 - 관련 아이디어 문서: `docs/web-app-ideas-2026-12-28.md` 13번 아이디어
+
+---
+
+## 13. 구현 반영 메모 (2026-12-31)
+
+구현 계획(`docs/plans/tiny-brand-lab-implementation-plan.md`)에 따라 Phase 1~3과 Phase 4 일부를 구현했다.
+배포 주소: https://wbmaker2.github.io/tiny-brand-lab/ (저장소: https://github.com/WBmaker2/tiny-brand-lab)
+
+### 13.1 구현한 범위
+
+- **Phase 1**: 내장 데이터(태그 40·이름 단어 은행·차단 목록·팔레트 12·OFL 폰트 4·심볼 24·슬로건)와 `scripts/validate-content.mjs`, 결정적 이름 생성·직접 입력 검증(FNV-1a + mulberry32, 변형 31가지), 홈·브랜드 설정·이름 후보 화면, 스토어·자동 저장·라우터.
+- **Phase 2**: 브랜드 키트 편집(이름·슬로건 추천 3개·팔레트 12종+직접 5색·폰트 페어 4종·심볼 24종과 배지/크기/색·워드마크 배치 3종·패턴 3종), 대비 경고·`고치기`·무시 확인 모달, 템플릿 5종(간판·로고 카드·메뉴판·포스터·브랜드 가이드) 실시간 미리보기, 메뉴·포스터 편집, 이름 후보 다시 보기.
+- **Phase 3**: PNG 저장(html-to-image 지연 로드, `fontEmbedCSS`), A4 인쇄(PDF 저장), 프로젝트 10개 상한·복제·이름 변경·삭제·전체 삭제, PWA(서비스 워커·폰트 런타임 캐시), CSP, GitHub Pages 배포(`.github/workflows/deploy.yml`).
+- **Phase 4 중 구현**: 프로젝트 JSON 내보내기/가져오기(P4-01), 이름 후보 비교 카드 인쇄(P4-04), 교사 수업 가이드·상표 검색 체크리스트 인쇄(P4-05). 홈의 `업데이트 내역` 버튼·모달(구현 계획 D12) 포함.
+- **후속 사이클로 남긴 선택 확장**: 추가 템플릿 5종(P4-02), 아이콘 48·팔레트 24·폰트 6 확장(P4-03), 다국어 UI(P4-06).
+
+### 13.2 실측값과 결정
+
+- **첫 화면 전송량(gzip, 폰트 제외)**: HTML 1.0KB + CSS 6.9KB + JS 56.0KB ≈ **64KB** (목표 150KB 이하). `html-to-image` 청크(105.65KB gzip)는 PNG 저장 때만 불러온다.
+- **폰트**: 완성 woff2 4종 합계 1,541,728B. 편집 화면에서는 고른 페어의 글꼴만 불러오고, 다른 폰트 선택지의 견본은 마우스를 올리거나 포커스할 때 지연 로드한다. 오프라인에서는 서비스 워커가 캐시한 글꼴(CacheFirst, `tiny-brand-lab-fonts-v1`)을 쓴다.
+- **PWA**: `vite-plugin-pwa` 2(generateSW, `autoUpdate`). 앱 셸·앱 아이콘·`html-to-image` 청크는 precache(19개, 571KB), 폰트는 첫 사용 시 런타임 캐시(최대 12개).
+- **CSP**: 빌드 시에만 `<meta>` 주입. `connect-src 'self'`, `base-uri 'self'` (html-to-image가 같은 출처 폰트와 `<base>`를 사용). E2E에서 외부 요청 0건·CSP 위반 0건 확인.
+- **PNG**: html-to-image `toBlob` + data URL 폰트 `fontEmbedCSS`. 실측 규격: 간판 2400×800, 로고 카드 1080×1080 또는 2048×2048(투명 알파), 메뉴판·포스터 1240×1754.
+- **A4 인쇄**: `@page { size: A4 portrait; margin: 0 }`, mm 고정, UI 숨김. Chromium PDF로 세 템플릿 모두 1쪽 확인.
+- **저장**: `tiny-brand-lab:v1:projects` 최대 10개, 500ms 디바운스와 `pagehide`·`visibilitychange`에서 즉시 저장. 초안은 `sessionStorage`의 `tiny-brand-lab:v1:draft`.
+- **접근성·반응형**: axe 심각·치명 위반 0(홈·설정·이름 후보·편집 5개 탭·설정 대화상자), 320px 폭 가로 스크롤 없음, 키보드만으로 설정→이름 선택→템플릿 전환→인쇄 대화상자 열기 확인.
+
+### 13.3 구현하며 설계와 달라지거나 보강된 점
+
+- 대비 기준: `text/background`와 작은 글자·배지는 4.5:1, `accent/background`는 3:1. `고치기`는 현재 색의 명도를 5%씩 조정하고, 실패하면 `#111111`·`#ffffff`·`#000000` 중 대비가 가장 큰 색을 쓴다. `contrastAcknowledged`는 팔레트나 글자·배경색이 바뀌면 풀린다(D11).
+- 이름 생성 패턴은 구현 계획 D2를 따랐고, 차단 목록에 걸린 키워드는 이름에 쓰지 않고 안전한 낱말로 바꾼다.
+- 템플릿 배치 변형과 하단 안내문을 저장하기 위해 `BrandProject`에 `menuNote, signAlign, logoMode, logoTransparent, logoPngSize, menuLayout, posterLayout` 필드를 추가했다.
+- 메뉴 입력 오류 문구가 나타나며 버튼이 밀리지 않도록 메뉴 항목의 오류 줄 자리를 미리 비워 둔다.
+- 구현 파일 구조는 `README.md`를 참고. 계획에서 예고한 파일 외에 `src/render/base.ts`·`patterns.ts`, `src/export/download.ts`·`candidates-print.ts`, `src/ui/teacher-guide.ts`·`fields.ts`·`segmented.ts`·`app/router.ts` 등을 더했다.
+
+### 13.4 검증 결과
+
+- `npm run check`(내장 데이터 검증·타입 검사·단위 테스트 121개·프로덕션 빌드) 통과
+- `npm run test:e2e` 26개 통과 (core 7 · export 7 · quality 7 · storage 5)
+- GitHub Actions에서 build·E2E·Pages 배포 모두 성공
+- 남은 수동 확인: 실제 iOS/Android 기기에서 폰트 로드·PNG 저장·인쇄(PDF 저장) (계획 P3-05)
