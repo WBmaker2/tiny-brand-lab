@@ -3,6 +3,7 @@ import { effectiveTokens } from "../domain/palette";
 import { LOGO_HD_PIXEL_RATIO, pngFilename, TEMPLATES } from "../domain/templates";
 import { dateStamp } from "../domain/text";
 import type { BrandProject, TemplateId } from "../domain/types";
+import { L } from "../i18n/lang";
 import { renderTemplate } from "../render";
 import { downloadBlob } from "./download";
 
@@ -43,7 +44,12 @@ export async function exportTemplatePng(
   const meta = TEMPLATES[template];
   const pixelRatio = pngPixelRatioFor(project, template);
   if (pixelRatio === null) {
-    throw new Error(`${meta.label}은(는) PNG로 저장할 수 없어요. 인쇄로 저장해 주세요.`);
+    throw new Error(
+      L(
+        `${meta.label}은(는) PNG로 저장할 수 없어요. 인쇄로 저장해 주세요.`,
+        `${meta.label} can't be saved as PNG. Please print it instead.`,
+      ),
+    );
   }
   const transparent = template === "logo" && project.logoTransparent;
 
@@ -88,7 +94,7 @@ export async function exportTemplatePng(
       fontEmbedCSS,
       skipFonts: Boolean(fontEmbedCSS),
     });
-    if (!blob) throw new Error("이미지 변환 결과가 비어 있어요.");
+    if (!blob) throw new Error(L("이미지 변환 결과가 비어 있어요.", "The image conversion returned an empty result."));
     const filename = options.filename ?? pngFilename(template, dateStamp(options.date ?? new Date()));
     downloadBlob(blob, filename);
     return {

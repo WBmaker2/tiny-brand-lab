@@ -16,10 +16,10 @@ import {
 import type { Tone, UseCase } from "../../src/domain/types";
 
 describe("팔레트 데이터 12종", () => {
-  it("12종이고 ID·이름이 겹치지 않는다", () => {
-    expect(PALETTES).toHaveLength(12);
-    expect(new Set(PALETTES.map((p) => p.id)).size).toBe(12);
-    expect(new Set(PALETTES.map((p) => p.name)).size).toBe(12);
+  it("24종이고 ID·이름이 겹치지 않는다", () => {
+    expect(PALETTES).toHaveLength(24);
+    expect(new Set(PALETTES.map((p) => p.id)).size).toBe(24);
+    expect(new Set(PALETTES.map((p) => p.name)).size).toBe(24);
   });
 
   it("모든 팔레트가 5색 유효한 hex와 느낌 문장을 가진다", () => {

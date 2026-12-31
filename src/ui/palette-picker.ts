@@ -1,6 +1,7 @@
 import { PALETTES, PALETTE_TOKEN_LABELS, PALETTE_TOKEN_ORDER } from "../data/palettes";
 import { isValidHex, normalizeHex } from "../domain/contrast";
 import { cleanTokens, effectiveTokens, recommendPalettes } from "../domain/palette";
+import { L } from "../i18n/lang";
 import type { BrandProject, Palette, PaletteTokenName } from "../domain/types";
 import { h, setChecked, setInputValue } from "./dom";
 import type { KitControl, KitControlContext } from "./kit-context";
@@ -44,7 +45,7 @@ export function createPalettePicker(ctx: KitControlContext): KitControl {
     if (!tokens) return;
     ctx.update(
       { paletteId: palette.id, customPalette: tokens },
-      `‘${palette.name}’ 팔레트를 골랐어요.`,
+      L(`‘${palette.name}’ 팔레트를 골랐어요.`, `Selected the ‘${palette.name}’ palette.`),
     );
   };
 
@@ -76,7 +77,7 @@ export function createPalettePicker(ctx: KitControlContext): KitControl {
         { class: "palette-option__text" },
         h("span", { class: "palette-option__name" },
           h("strong", { text: palette.name }),
-          showRecommended ? h("span", { class: "badge badge--accent", text: "추천" }) : null,
+          showRecommended ? h("span", { class: "badge badge--accent", text: L("추천", "Recommended") }) : null,
         ),
         h("span", { class: "palette-option__feel", text: palette.feel }),
       ),
@@ -92,10 +93,10 @@ export function createPalettePicker(ctx: KitControlContext): KitControl {
   const recommendedSection = h(
     "div",
     { class: "palette-section" },
-    h("h3", { class: "kit-subtitle", text: "이 업종·분위기에 어울려요" }),
+    h("h3", { class: "kit-subtitle", text: L("이 업종·분위기에 어울려요", "Fits this category and mood") }),
     h(
       "div",
-      { class: "palette-grid palette-grid--recommended", attrs: { role: "radiogroup", "aria-label": "추천 팔레트 3종" } },
+      { class: "palette-grid palette-grid--recommended", attrs: { role: "radiogroup", "aria-label": L("추천 팔레트 3종", "3 recommended palettes") } },
       recommended.map((palette) => buildPaletteOption(palette, true).label),
     ),
   );
@@ -103,10 +104,10 @@ export function createPalettePicker(ctx: KitControlContext): KitControl {
   const allSection = h(
     "div",
     { class: "palette-section" },
-    h("h3", { class: "kit-subtitle", text: "전체 팔레트 12종" }),
+    h("h3", { class: "kit-subtitle", text: L("전체 팔레트 24종", "All 24 palettes") }),
     h(
       "div",
-      { class: "palette-grid", attrs: { role: "radiogroup", "aria-label": "전체 팔레트 12종" } },
+      { class: "palette-grid", attrs: { role: "radiogroup", "aria-label": L("전체 팔레트 24종", "All 24 palettes") } },
       PALETTES.map((palette) => buildPaletteOption(palette, recommendedIds.has(palette.id)).label),
     ),
   );
@@ -121,7 +122,7 @@ export function createPalettePicker(ctx: KitControlContext): KitControl {
       class: "color-input",
       id: `${ids}-picker`,
       value: initialTokens[token],
-      attrs: { "aria-label": `${PALETTE_TOKEN_LABELS[token]} 색 고르기` },
+      attrs: { "aria-label": L(`${PALETTE_TOKEN_LABELS[token]} 색 고르기`, `Choose ${PALETTE_TOKEN_LABELS[token]} color`) },
       on: {
         input: () => {
           applyToken(token, color.value);
@@ -137,7 +138,7 @@ export function createPalettePicker(ctx: KitControlContext): KitControl {
       spellcheck: false,
       autocomplete: "off",
       attrs: {
-        "aria-label": `${PALETTE_TOKEN_LABELS[token]} hex 코드`,
+        "aria-label": L(`${PALETTE_TOKEN_LABELS[token]} hex 코드`, `${PALETTE_TOKEN_LABELS[token]} hex code`),
         "aria-describedby": `${ids}-error`,
         "aria-invalid": "false",
         inputmode: "text",
@@ -155,7 +156,10 @@ export function createPalettePicker(ctx: KitControlContext): KitControl {
           const normalized = normalizeHex(hex.value);
           if (!normalized) {
             const currentHex = effectiveTokens(ctx.getProject())[token];
-            error.textContent = "hex 색은 #RRGGBB 형식으로 적어 주세요. (예: #ffd166)";
+            error.textContent = L(
+              "hex 색은 #RRGGBB 형식으로 적어 주세요. (예: #ffd166)",
+              "Write the hex color as #RRGGBB. (e.g. #ffd166)",
+            );
             error.hidden = false;
             hex.setAttribute("aria-invalid", "true");
             setInputValue(hex, currentHex);
@@ -180,8 +184,20 @@ export function createPalettePicker(ctx: KitControlContext): KitControl {
   });
 
   customDetails.append(
-    h("summary", { class: "custom-colors__summary", text: "5색 직접 바꾸기 (대표색·보조색·포인트색·배경색·글자색)" }),
-    h("p", { class: "field__hint", text: "색을 바꾸면 ‘내가 만든 팔레트’가 돼요. 글자색과 배경색 대비가 4.5:1보다 낮으면 경고가 떠요." }),
+    h("summary", {
+      class: "custom-colors__summary",
+      text: L(
+        "5색 직접 바꾸기 (대표색·보조색·포인트색·배경색·글자색)",
+        "Edit the 5 colors yourself (primary, secondary, accent, background, text)",
+      ),
+    }),
+    h("p", {
+      class: "field__hint",
+      text: L(
+        "색을 바꾸면 ‘내가 만든 팔레트’가 돼요. 글자색과 배경색 대비가 4.5:1보다 낮으면 경고가 떠요.",
+        "Changing a color creates a ‘custom palette’. A warning appears if text/background contrast drops below 4.5:1.",
+      ),
+    }),
     ...customRows,
   );
 
@@ -208,7 +224,7 @@ export function createPalettePicker(ctx: KitControlContext): KitControl {
       }
       // 라디오가 하나도 선택되지 않은 경우(내가 만든 팔레트) 표시
       const custom = next.paletteId === null;
-      customStatus.textContent = custom ? "지금은 ‘내가 만든 팔레트’를 쓰고 있어요." : "";
+      customStatus.textContent = custom ? L("지금은 ‘내가 만든 팔레트’를 쓰고 있어요.", "You're using a ‘custom palette’ right now.") : "";
       customStatus.hidden = !custom;
       el.classList.toggle("palette-picker--custom", custom);
 

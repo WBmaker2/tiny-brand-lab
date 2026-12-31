@@ -1,4 +1,6 @@
 import type { Tone } from "../domain/types";
+import { isEnglish } from "../i18n/lang";
+import { SHORT_SLOGAN_TEMPLATES_EN, SLOGAN_TEMPLATES_EN } from "./en";
 
 /**
  * 슬로건 문구 템플릿. {name}, {k1}, {k2}를 규칙으로 바꿔 끼운다.
@@ -41,3 +43,14 @@ export const SHORT_SLOGAN_TEMPLATES: string[] = [
   "{name}과 {k2}",
   "{k1}의 {name}",
 ];
+
+/** 지금 언어에 맞는 분위기별 슬로건 템플릿 */
+export function sloganTemplates(tone: Tone): string[] {
+  if (isEnglish()) return SLOGAN_TEMPLATES_EN[tone] ?? SLOGAN_TEMPLATES_EN.cute;
+  return SLOGAN_TEMPLATES[tone] ?? SLOGAN_TEMPLATES.cute;
+}
+
+/** 지금 언어에 맞는 짧은 대체 슬로건 템플릿 */
+export function shortSloganTemplates(): string[] {
+  return isEnglish() ? SHORT_SLOGAN_TEMPLATES_EN : SHORT_SLOGAN_TEMPLATES;
+}

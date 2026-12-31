@@ -84,7 +84,7 @@ test.describe("홈·설정·이름 후보", () => {
     await expect(page.locator(".brand-card")).toHaveCount(1);
     await expect(page.locator(".section-count")).toHaveText("(1 / 10)");
     await expect(page.locator(".brand-card__name")).toHaveText("별그림 공방");
-    await expect(page.locator(".template-chip")).toHaveCount(5);
+    await expect(page.locator(".template-chip")).toHaveCount(8);
     // 최근 템플릿으로 바로 열기
     await page.locator(".template-chip", { hasText: "로고 카드" }).click();
     await expect(page.locator(".preview-stage .tbl-template--logo")).toBeVisible();
@@ -190,8 +190,8 @@ test.describe("브랜드 키트 편집", () => {
       .poll(async () => page.locator(".preview-stage .tbl-template").evaluate((el) => getComputedStyle(el).backgroundImage))
       .toContain("radial-gradient");
     // 간판 정렬: 중앙
-    await page.locator(".segmented__item", { hasText: "중앙 정렬" }).click();
-    await expect(page.locator(".tbl-sign__content")).toHaveCSS("justify-content", "center");
+    await page.locator('[data-template-options="sign"] .segmented__item', { hasText: "중앙 정렬" }).click();
+    await expect(page.locator(".preview-stage .tbl-sign__content")).toHaveCSS("justify-content", "center");
 
     await waitSaved(page);
     await page.reload();
@@ -415,7 +415,7 @@ test.describe("브랜드 키트 편집", () => {
     }
     await expect(rows).toHaveCount(2);
     await expect(page.locator(".menu-status")).toContainText("3개 이상 필요해요");
-    await expect(page.locator(".tbl-menu__notice")).toContainText("3개 이상");
+    await expect(page.locator(".preview-stage .tbl-menu__notice")).toContainText("3개 이상");
     await expect(page.locator('[data-testid="export-print"]')).toBeDisabled();
   });
 

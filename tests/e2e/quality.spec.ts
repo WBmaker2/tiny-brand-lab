@@ -16,6 +16,10 @@ import {
 const cut = (base: string, length: number): string =>
   base.repeat(Math.ceil(length / base.length)).slice(0, length);
 
+const SCHEDULE = [1, 2, 3, 4, 5, 6]
+  .map((hour) => cut(`${hour}시 팝콘을 만들고 그림을 그리고 전시를 준비해요`, 30))
+  .join("\n");
+
 const LONG_PROJECT = {
   id: "b-long",
   createdAt: 1_700_000_000_000,
@@ -45,6 +49,7 @@ const LONG_PROJECT = {
   menuItems: Array.from({ length: 8 }, (_, i) => ({
     id: `menu-${i + 1}`,
     name: cut(`메뉴${i + 1}가나다라마바사아자차카타`, 20),
+    category: ["음료", "음료", "디저트", "디저트", "간식", "간식", "기타", "기타"][i],
     price: String(12000 + i * 1500),
     description: cut("바삭하고 고소한 버터 팝콘과 달콤한 카라멜이 어우러진 인기 메뉴", 30),
     badge: i % 3 === 0 ? "추천" : i % 3 === 1 ? "인기" : "",
@@ -56,6 +61,17 @@ const LONG_PROJECT = {
     date: cut("2026년 12월 30일(수)부터 2027년 1월 5일(화)까지", 30),
     time: cut("매일 오전 10시부터 오후 4시 30분까지 관람", 30),
     place: cut("2층 어울림홀과 1층 복도 전시 공간", 30),
+    link: "https://wbmaker2.github.io/tiny-brand-lab/",
+    schedule: SCHEDULE,
+  },
+  story: {
+    nameReason: cut("키워드 팝콘과 구름이 한눈에 떠올라서 이 이름을 골랐어요 그리고 부르기 쉬워요", 80),
+    lookReason: cut("노란색과 동글동글한 글씨 익살스러운 심볼로 귀여운 느낌을 주고 싶었어요", 80),
+    remember: cut("한입에 쏙 구름처럼 가벼운 팝콘 한 조각의 행복을 기억해 주세요", 80),
+  },
+  cardInfo: {
+    line1: cut("010-1234-5678", 30),
+    line2: cut("@cloudpop 2층 3반 어울림홀", 30),
   },
   signAlign: "left",
   logoMode: "full",
@@ -86,7 +102,7 @@ async function assertNoOverflow(page: Page, label: string): Promise<void> {
 }
 
 test.describe("최대 길이 텍스트 넘침 검사", () => {
-  test("이름 12자·슬로건 30자·메뉴 8개(이름 20·설명 30)·포스터 최대 길이에서 템플릿 5종이 넘치지 않는다", async ({
+  test("이름 12자·슬로건 30자·메뉴 8개·포스터·기획서 최대 길이에서 템플릿 8종이 넘치지 않는다", async ({
     page,
   }) => {
     // 픽스처 길이 확인
@@ -100,14 +116,19 @@ test.describe("최대 길이 텍스트 넘침 검사", () => {
     expect([...LONG_PROJECT.poster.eventTitle]).toHaveLength(30);
     expect([...LONG_PROJECT.poster.intro]).toHaveLength(80);
     expect([...LONG_PROJECT.poster.date]).toHaveLength(30);
+    expect([...LONG_PROJECT.poster.schedule]).toHaveLength(185);
+    expect(LONG_PROJECT.poster.schedule.split("\n")).toHaveLength(6);
     expect([...LONG_PROJECT.menuNote]).toHaveLength(60);
+    expect([...LONG_PROJECT.story.nameReason]).toHaveLength(80);
+    expect([...LONG_PROJECT.cardInfo.line1]).toHaveLength(30);
 
     await seedProject(page, LONG_PROJECT);
+    const scope = (id: string) => `[data-template-options="${id}"]`;
 
-    // 간판: 가운데 정렬(기본) → 좌측 → 세로형 → 이름만 → 다시 가로형
-    await assertNoOverflow(page, "간판(가운데·가로형·심볼 크게·물방울)");
-    await page.locator(".segmented__item", { hasText: "좌측 정렬" }).click();
-    await assertNoOverflow(page, "간판(좌측·가로형)");
+    // 간판: 좌측(기본) → 중앙 → 세로형 → 이름만 → 다시 가로형
+    await assertNoOverflow(page, "간판(좌측·가로형·심볼 크게·물방울)");
+    await page.locator(`${scope("sign")} .segmented__item`, { hasText: "중앙 정렬" }).click();
+    await assertNoOverflow(page, "간판(중앙·가로형)");
     await page.locator(".segmented__item", { hasText: "세로형 (심볼 위, 이름 아래)" }).click();
     await assertNoOverflow(page, "간판(세로형)");
     await page.locator(".segmented__item", { hasText: "이름만" }).click();
@@ -124,41 +145,66 @@ test.describe("최대 길이 텍스트 넘침 검사", () => {
     await page.locator(".segmented__item", { hasText: /^심볼만$/ }).click();
     await assertNoOverflow(page, "로고 카드(심볼만)");
     await page.locator(".segmented__item", { hasText: /^심볼 \+ 이름$/ }).click();
+    await page.locator(".segmented__item", { hasText: "가로형 (심볼 + 이름)" }).click();
 
-    // 메뉴판: 목록형 → 카드형
+    // 명함: 좌측 → 중앙
+    await openTemplate(page, "card");
+    await assertNoOverflow(page, "명함(좌측)");
+    await page.locator(`${scope("card")} .segmented__item`, { hasText: "중앙 정렬" }).click();
+    await assertNoOverflow(page, "명함(중앙)");
+
+    // 메뉴판: 목록형(분류) → 카드형 → 대표 메뉴 강조(분류)
     await openTemplate(page, "menu");
-    await assertNoOverflow(page, "메뉴판(목록형·8개)");
-    await page.locator(".segmented__item", { hasText: "카드형" }).click();
+    await assertNoOverflow(page, "메뉴판(목록형·분류·8개)");
+    await expect(page.locator(".preview-stage .tbl-menu__category")).toHaveCount(4);
+    await page.locator(`${scope("menu")} .segmented__item`, { hasText: "카드형" }).click();
     await assertNoOverflow(page, "메뉴판(카드형·8개)");
+    await page.locator(`${scope("menu")} .segmented__item`, { hasText: "대표 메뉴 강조" }).click();
+    await assertNoOverflow(page, "메뉴판(대표 메뉴 강조·분류·8개)");
+    await expect(page.locator(".preview-stage .tbl-menu__hero")).toBeVisible();
 
-    // 포스터: 가운데 정렬 → 위쪽 띠
+    // 포스터: 가운데 → 위쪽 띠 (QR·프로그램 6줄 포함)
     await openTemplate(page, "poster");
-    await assertNoOverflow(page, "포스터(가운데 정렬)");
-    await page.locator(".segmented__item", { hasText: "위쪽 띠" }).click();
-    await assertNoOverflow(page, "포스터(위쪽 띠)");
+    await assertNoOverflow(page, "포스터(가운데·QR·프로그램)");
+    await expect(page.locator(".preview-stage .tbl-poster__qr svg")).toHaveCount(1);
+    await expect(page.locator(".preview-stage .tbl-poster__schedule-row")).toHaveCount(6);
     await expect(page.locator(".preview-stage .tbl-poster__info-row")).toHaveCount(3);
+    await page.locator(`${scope("poster")} .segmented__item`, { hasText: "위쪽 띠" }).click();
+    await assertNoOverflow(page, "포스터(위쪽 띠·QR·프로그램)");
+    await expect(page.locator(".preview-stage .tbl-poster__qr svg")).toHaveCount(1);
 
-    // 브랜드 가이드 카드
+    // SNS 스토리
+    await openTemplate(page, "story");
+    await assertNoOverflow(page, "SNS 스토리");
+    await expect(page.locator(".preview-stage .tbl-story__qr svg")).toHaveCount(1);
+    await expect(page.locator(".preview-stage .tbl-story__schedule-row")).toHaveCount(6);
+
+    // 현수막: 좌측 → 중앙
+    await openTemplate(page, "banner");
+    await assertNoOverflow(page, "현수막(좌측)");
+    await page.locator(`${scope("banner")} .segmented__item`, { hasText: "중앙 정렬" }).click();
+    await assertNoOverflow(page, "현수막(중앙)");
+
+    // 브랜드 가이드 카드(기억할 한 가지 포함)
     await openTemplate(page, "guide");
     await assertNoOverflow(page, "브랜드 가이드 카드");
+    await expect(page.locator(".preview-stage")).toContainText("기억할 한 가지");
 
-    // 가장 굵은 폰트(검은고딕)로 바꿔도 넘치지 않는다
-    await page.locator(".font-option", { hasText: "검은고딕 + 고운돋움" }).click();
-    await expect
-      .poll(() => page.evaluate(() => document.fonts.check('400 32px "Black Han Sans"')), { timeout: 8000 })
-      .toBe(true);
-    await assertNoOverflow(page, "가이드 카드(검은고딕)");
-    await openTemplate(page, "sign");
-    await assertNoOverflow(page, "간판(검은고딕)");
-    await openTemplate(page, "menu");
-    await assertNoOverflow(page, "메뉴판(목록형·검은고딕)");
-    await page.locator(".segmented__item", { hasText: "카드형" }).click();
-    await assertNoOverflow(page, "메뉴판(카드형·검은고딕)");
-    await openTemplate(page, "poster");
-    await assertNoOverflow(page, "포스터(위쪽 띠·검은고딕)");
-    await openTemplate(page, "logo");
-    await page.locator(".segmented__item", { hasText: "가로형 (심볼 + 이름)" }).click();
-    await assertNoOverflow(page, "로고 카드(가로형·검은고딕)");
+    // 굵고 넓은 글꼴 3종으로 바꿔도 8종 모두 넘치지 않는다
+    for (const [pairLabel, family] of [
+      ["검은고딕 + 고운돋움", "Black Han Sans"],
+      ["도현 + 고운돋움", "Do Hyeon"],
+      ["고운바탕", "Gowun Batang"],
+    ] as const) {
+      await page.locator(".font-option", { hasText: pairLabel }).click();
+      await expect
+        .poll(() => page.evaluate((f) => document.fonts.check(`400 32px "${f}"`), family), { timeout: 10_000 })
+        .toBe(true);
+      for (const id of ["sign", "logo", "card", "menu", "poster", "story", "banner", "guide"]) {
+        await openTemplate(page, id);
+        await assertNoOverflow(page, `${id}(${pairLabel})`);
+      }
+    }
   });
 });
 
@@ -308,6 +354,14 @@ test.describe("접근성(axe)", () => {
     await expectNoSeriousA11yViolations(page, "브랜드 키트(포스터)");
     await openTemplate(page, "guide");
     await expectNoSeriousA11yViolations(page, "브랜드 키트(가이드)");
+    await openTemplate(page, "card");
+    await expectNoSeriousA11yViolations(page, "브랜드 키트(명함)");
+    await openTemplate(page, "story");
+    await expectNoSeriousA11yViolations(page, "브랜드 키트(SNS 스토리)");
+    await openTemplate(page, "banner");
+    await expectNoSeriousA11yViolations(page, "브랜드 키트(현수막)");
+    // 가이드 카드(로그·팁·라이선스 문구 포함)
+    await openTemplate(page, "guide");
   });
 });
 
@@ -432,7 +486,8 @@ test.describe("키보드 전용 흐름", () => {
     await expect(page.locator("#tab-menu")).toBeFocused();
     await expect(page.locator(".preview-stage .tbl-template--menu")).toBeVisible();
     await page.keyboard.press("End");
-    await expect(page.locator("#tab-guide")).toBeFocused();
+    await expect(page.locator("#tab-banner")).toBeFocused();
+    await expect(page.locator(".preview-stage .tbl-template--banner")).toBeVisible();
     await page.keyboard.press("Home");
     await expect(page.locator("#tab-sign")).toBeFocused();
     await page.keyboard.press("ArrowDown");

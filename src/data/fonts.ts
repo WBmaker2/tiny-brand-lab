@@ -1,6 +1,14 @@
 import type { FontPairId } from "../domain/types";
+import { bi, biList } from "../i18n/lang";
+import { EN } from "./en";
 
-export type FontFamilyId = "Gowun Dodum" | "Jua" | "Black Han Sans" | "Nanum Myeongjo";
+export type FontFamilyId =
+  | "Gowun Dodum"
+  | "Jua"
+  | "Black Han Sans"
+  | "Nanum Myeongjo"
+  | "Gowun Batang"
+  | "Do Hyeon";
 
 export type FontFamily = {
   id: FontFamilyId;
@@ -23,7 +31,7 @@ export type FontPair = {
   bodyFamily: FontFamilyId;
 };
 
-export const FONT_FAMILIES: Record<FontFamilyId, FontFamily> = {
+const KO_FONT_FAMILIES: Record<FontFamilyId, FontFamily> = {
   "Gowun Dodum": {
     id: "Gowun Dodum",
     file: "fonts/GowunDodum/GowunDodum-Regular.woff2",
@@ -60,9 +68,36 @@ export const FONT_FAMILIES: Record<FontFamilyId, FontFamily> = {
     source: "https://github.com/google/fonts/tree/main/ofl/nanummyeongjo",
     bytes: 536772,
   },
+  "Gowun Batang": {
+    id: "Gowun Batang",
+    file: "fonts/GowunBatang/GowunBatang-Regular.woff2",
+    description: "이야기책처럼 따뜻한 바탕체(명조). 제목과 본문에 두루 어울려요.",
+    license: "OFL-1.1",
+    copyright: "Copyright 2021 The Gowun Batang Project Authors (https://github.com/yangheeryu/Gowun-Batang)",
+    source: "https://github.com/google/fonts/tree/main/ofl/gowunbatang",
+    bytes: 536040,
+  },
+  "Do Hyeon": {
+    id: "Do Hyeon",
+    file: "fonts/DoHyeon/DoHyeon-Regular.woff2",
+    description: "큼직하고 힘찬 제목체. 현수막·포스터 제목에 잘 어울려요.",
+    license: "OFL-1.1",
+    copyright: "Copyright 2018 The Do Hyeon Project Authors",
+    source: "https://github.com/google/fonts/tree/main/ofl/dohyeon",
+    bytes: 204616,
+  },
 };
 
-export const FONT_PAIRS: FontPair[] = [
+/** 지금 언어에 맞는 글꼴 가족 정보 (설명만 언어에 따라 바뀐다) */
+export const FONT_FAMILIES: Record<FontFamilyId, FontFamily> = Object.fromEntries(
+  (Object.keys(KO_FONT_FAMILIES) as FontFamilyId[]).map((id) => {
+    const ko = KO_FONT_FAMILIES[id];
+    const description = EN.fontFamilies[id];
+    return [id, description ? bi(ko, { description }) : ko];
+  }),
+) as Record<FontFamilyId, FontFamily>;
+
+const KO_FONT_PAIRS: FontPair[] = [
   {
     id: "clean",
     name: "고운돋움",
@@ -91,9 +126,30 @@ export const FONT_PAIRS: FontPair[] = [
     titleFamily: "Nanum Myeongjo",
     bodyFamily: "Nanum Myeongjo",
   },
+  {
+    id: "batang",
+    name: "고운바탕",
+    feel: "따뜻한 명조·이야기책",
+    titleFamily: "Gowun Batang",
+    bodyFamily: "Gowun Batang",
+  },
+  {
+    id: "dohyeon",
+    name: "도현 + 고운돋움",
+    feel: "큼직하고 힘찬 제목",
+    titleFamily: "Do Hyeon",
+    bodyFamily: "Gowun Dodum",
+  },
 ];
 
+/** 지금 언어에 맞는 폰트 페어 목록 (이름·느낌이 영어 모드에서 바뀐다) */
+export const FONT_PAIRS: FontPair[] = biList(KO_FONT_PAIRS, EN.fontPairs);
+
 export const FONT_PAIR_IDS: FontPairId[] = FONT_PAIRS.map((p) => p.id);
+
+export function isFontPairId(value: unknown): value is FontPairId {
+  return typeof value === "string" && (FONT_PAIR_IDS as string[]).includes(value);
+}
 
 export function getFontPair(id: FontPairId): FontPair {
   return FONT_PAIRS.find((p) => p.id === id) ?? FONT_PAIRS[0];

@@ -1,3 +1,4 @@
+import { L } from "../i18n/lang";
 import { appLogoSvg } from "./app-logo";
 import { h, type Child } from "./dom";
 
@@ -31,7 +32,7 @@ export function createHeader(options: HeaderOptions): { el: HTMLElement; titleEl
       ? h("a", {
           class: "btn btn--ghost btn--sm app-header__back",
           href: options.backHref,
-          text: `← ${options.backLabel ?? "뒤로"}`,
+          text: `← ${options.backLabel ?? L("뒤로", "Back")}`,
         })
       : null,
     brandMark,

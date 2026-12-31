@@ -101,22 +101,43 @@ test.describe("PNG 저장", () => {
     await expect(page.locator('[data-testid="export-png"]')).toBeHidden();
   });
 
-  test("PNG를 만들지 못하면 안내하고 다시 시도할 수 있다", async ({ page }) => {
+  test("PNG를 만들지 못하면 안내하고 인쇄로 저장하거나 다시 시도할 수 있다", async ({ page }) => {
+    await installPrintStub(page);
     await startBrand(page);
     await waitSaved(page);
-    // html-to-image 청크 요청을 한 번 막아 실패 상황을 만든다
+    await openTemplate(page, "menu");
+    // html-to-image 청크 요청을 막아 실패 상황을 만든다
     await page.route(/html-to-image|assets\/es-.*\.js$/, (route) => route.abort());
     await page.locator('[data-testid="export-png"]').click();
     const dialog = page.getByRole("dialog", { name: "PNG를 만들지 못했어요" });
     await expect(dialog).toBeVisible({ timeout: 15_000 });
     await expect(dialog).toContainText("다시 시도하거나 인쇄로 저장해 주세요");
-    await dialog.getByRole("button", { name: "확인" }).click();
+    // 인쇄할 수 있는 템플릿이면 ‘인쇄로 저장’으로 바로 인쇄 흐름을 연다
+    await dialog.getByRole("button", { name: "인쇄로 저장" }).click();
+    await expect.poll(async () => (await getPrintLog(page)).length).toBe(1);
+    expect((await getPrintLog(page))[0]).toMatchObject({ template: "menu", sheets: 1 });
+
+    // 다시 시도하면 성공한다
     await page.unroute(/html-to-image|assets\/es-.*\.js$/);
-    // 다시 시도하면 성공
-    const sign = await downloadPng(page, async () => {
+    const menu = await downloadPng(page, async () => {
       await page.locator('[data-testid="export-png"]').click();
     });
-    expect(readPng(sign.buffer)).toMatchObject({ width: 2400, height: 800 });
+    expect(menu.filename).toMatch(/^tiny-brand_menu_\d{8}\.png$/);
+    expect(readPng(menu.buffer)).toMatchObject({ width: 1240, height: 1754 });
+
+  });
+
+  test("인쇄가 없는 템플릿(간판)은 PNG 실패 시 다시 시도 안내만 한다", async ({ page }) => {
+    await startBrand(page);
+    await waitSaved(page);
+    await page.route(/html-to-image|assets\/es-.*\.js$/, (route) => route.abort());
+    await page.locator('[data-testid="export-png"]').click();
+    const signDialog = page.getByRole("dialog", { name: "PNG를 만들지 못했어요" });
+    await expect(signDialog).toBeVisible({ timeout: 15_000 });
+    await expect(signDialog).toContainText("잠시 뒤 다시 시도해 주세요");
+    await expect(signDialog.getByRole("button", { name: "인쇄로 저장" })).toHaveCount(0);
+    await signDialog.locator(".modal__footer").getByRole("button", { name: "닫기" }).click();
+    await page.unroute(/html-to-image|assets\/es-.*\.js$/);
   });
 });
 
@@ -243,6 +264,9 @@ test.describe("후보 비교 카드·교사 가이드·JSON", () => {
     await expect(dialog).toContainText("평가 관찰 포인트 (점수 없음)");
     await expect(dialog).toContainText("상표 검색 체크리스트");
     await expect(dialog).toContainText("법률 자문이 아니에요");
+    await expect(dialog).toContainText("4~6차시 프로젝트 흐름");
+    await expect(dialog).toContainText("1차시 · 브랜드 이해와 조사");
+    await expect(dialog).toContainText("6차시 · 발표와 상표 확인");
 
     await page.getByTestId("print-checklist").click();
     await expect.poll(async () => (await getPrintLog(page)).length).toBe(1);
@@ -254,7 +278,23 @@ test.describe("후보 비교 카드·교사 가이드·JSON", () => {
     expect(text).toContain("도메인");
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("#overlay-root")).toBeHidden();
-    const pdf = await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
+    let pdf = await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
+    expect(pdfPageCount(pdf)).toBe(1);
+
+    // 차시별 수업 계획 인쇄 (인쇄 미리보기에서 화면으로 돌아온 뒤 버튼을 누른다)
+    await page.emulateMedia({ media: "screen" });
+    await expect(dialog).toBeVisible();
+    await page.getByTestId("print-lesson-plan").click();
+    await expect.poll(async () => (await getPrintLog(page)).length).toBe(2);
+    const planLogs = await getPrintLog(page);
+    expect(planLogs[1]).toMatchObject({ template: "lesson-plan", sheets: 1 });
+    const planText = String(planLogs[1].text);
+    for (const piece of ["4~6차시", "1차시", "2차시", "이름 정하기", "6차시", "발표와 상표 확인", "상표 검색", "법률 자문이 아니에요"]) {
+      expect(planText).toContain(piece);
+    }
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("#overlay-root")).toBeHidden();
+    pdf = await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
     expect(pdfPageCount(pdf)).toBe(1);
   });
 

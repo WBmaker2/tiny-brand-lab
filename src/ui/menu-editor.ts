@@ -5,6 +5,7 @@ import {
   MENU_MIN_ITEMS,
 } from "../domain/templates";
 import {
+  MENU_CATEGORY_MAX,
   MENU_DESC_MAX,
   MENU_NAME_MAX,
   MENU_NOTE_MAX,
@@ -12,6 +13,7 @@ import {
   sliceChars,
 } from "../domain/text";
 import type { BrandProject, MenuItem } from "../domain/types";
+import { L } from "../i18n/lang";
 import { h, replaceChildren, setInputValue } from "./dom";
 import { createTextField, type TextFieldHandle } from "./fields";
 import type { KitControl, KitControlContext } from "./kit-context";
@@ -24,6 +26,7 @@ type FocusTarget =
 type RowRefs = {
   name: TextFieldHandle;
   price: TextFieldHandle;
+  category: TextFieldHandle;
   description: TextFieldHandle;
   badge: HTMLSelectElement;
   fieldset: HTMLElement;
@@ -72,14 +75,20 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
     pendingFocus = { itemId, action: direction < 0 ? "up" : "down" };
     ctx.update(
       { menuItems: items },
-      `메뉴 ${index + 1}을 ${direction < 0 ? "위" : "아래"}로 옮겼어요. 이제 ${target + 1}번째예요.`,
+      L(
+        `메뉴 ${index + 1}을 ${direction < 0 ? "위" : "아래"}로 옮겼어요. 이제 ${target + 1}번째예요.`,
+        `Moved menu item ${index + 1} ${direction < 0 ? "up" : "down"}. It's now in position ${target + 1}.`,
+      ),
     );
   };
 
   const removeItem = (itemId: string, index: number) => {
     const items = ctx.getProject().menuItems.filter((item) => item.id !== itemId);
     pendingFocus = { action: "add" };
-    ctx.update({ menuItems: items }, `메뉴 ${index + 1}을 삭제했어요. (지금 ${items.length}개)`);
+    ctx.update(
+      { menuItems: items },
+      L(`메뉴 ${index + 1}을 삭제했어요. (지금 ${items.length}개)`, `Deleted menu item ${index + 1}. (${items.length} now)`),
+    );
   };
 
   const nextMenuId = (items: MenuItem[]): string => {
@@ -92,7 +101,7 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
   const addBtn = h("button", {
     type: "button",
     class: "btn btn--ghost btn--sm",
-    text: "＋ 메뉴 추가",
+    text: L("＋ 메뉴 추가", "＋ Add item"),
     attrs: { "data-testid": "add-menu-item" },
     on: { click: () => addItem() },
   });
@@ -100,13 +109,16 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
   const addItem = () => {
     const items = [...ctx.getProject().menuItems];
     if (items.length >= MENU_MAX_ITEMS) {
-      ctx.announce(`메뉴는 ${MENU_MAX_ITEMS}개까지 넣을 수 있어요.`);
+      ctx.announce(L(`메뉴는 ${MENU_MAX_ITEMS}개까지 넣을 수 있어요.`, `You can add up to ${MENU_MAX_ITEMS} menu items.`));
       return;
     }
     const id = nextMenuId(items);
-    items.push({ id, name: "", price: "문의", description: "", badge: "" });
+    items.push({ id, name: "", category: "", price: "문의", description: "", badge: "" });
     pendingFocus = { itemId: id, action: "name" };
-    ctx.update({ menuItems: items }, `새 메뉴를 추가했어요. (${items.length}개)`);
+    ctx.update(
+      { menuItems: items },
+      L(`새 메뉴를 추가했어요. (${items.length}개)`, `Added a menu item. (${items.length} total)`),
+    );
   };
 
   const buildRow = (item: MenuItem, index: number, total: number): { fieldset: HTMLElement; refs: RowRefs } => {
@@ -114,7 +126,9 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
       class: "menu-item",
       attrs: { "data-item-id": item.id },
     });
-    fieldset.appendChild(h("legend", { class: "sr-only", text: `메뉴 ${index + 1}` }));
+    fieldset.appendChild(
+      h("legend", { class: "sr-only", text: L(`메뉴 ${index + 1}`, `Menu item ${index + 1}`) }),
+    );
 
     const tools = h(
       "div",
@@ -122,22 +136,33 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
       h("button", {
         type: "button",
         class: "btn btn--ghost btn--xs",
-        text: "↑ 위로",
-        attrs: { "aria-label": `${index + 1}번 메뉴 위로 이동`, "data-action": "up", disabled: index === 0 },
+        text: L("↑ 위로", "↑ Up"),
+        attrs: {
+          "aria-label": L(`${index + 1}번 메뉴 위로 이동`, `Move menu item ${index + 1} up`),
+          "data-action": "up",
+          disabled: index === 0,
+        },
         on: { click: () => moveItem(index, -1, item.id) },
       }),
       h("button", {
         type: "button",
         class: "btn btn--ghost btn--xs",
-        text: "↓ 아래로",
-        attrs: { "aria-label": `${index + 1}번 메뉴 아래로 이동`, "data-action": "down", disabled: index === total - 1 },
+        text: L("↓ 아래로", "↓ Down"),
+        attrs: {
+          "aria-label": L(`${index + 1}번 메뉴 아래로 이동`, `Move menu item ${index + 1} down`),
+          "data-action": "down",
+          disabled: index === total - 1,
+        },
         on: { click: () => moveItem(index, 1, item.id) },
       }),
       h("button", {
         type: "button",
         class: "btn btn--ghost btn--xs btn--danger-text",
-        text: "삭제",
-        attrs: { "aria-label": `${index + 1}번 메뉴 삭제`, "data-action": "delete" },
+        text: L("삭제", "Delete"),
+        attrs: {
+          "aria-label": L(`${index + 1}번 메뉴 삭제`, `Delete menu item ${index + 1}`),
+          "data-action": "delete",
+        },
         on: { click: () => removeItem(item.id, index) },
       }),
     );
@@ -145,7 +170,11 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
       h(
         "div",
         { class: "menu-item__head" },
-        h("span", { class: "menu-item__num", text: `메뉴 ${index + 1}`, attrs: { "aria-hidden": "true" } }),
+        h("span", {
+          class: "menu-item__num",
+          text: L(`메뉴 ${index + 1}`, `Menu item ${index + 1}`),
+          attrs: { "aria-hidden": "true" },
+        }),
         tools,
       ),
     );
@@ -154,10 +183,10 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
     let nameField!: TextFieldHandle;
     nameField = createTextField({
       id: `menu-${index + 1}-name`,
-      label: "이름",
+      label: L("이름", "Name"),
       value: item.name,
       maxLength: MENU_NAME_MAX,
-      placeholder: "예: 버터팝콘",
+      placeholder: L("예: 버터팝콘", "e.g. Butter popcorn"),
       showCount: true,
       onInput: (value) => {
         const filtered = sliceChars(value.replace(/[\u0000-\u001F\u007F]/g, ""), MENU_NAME_MAX);
@@ -169,7 +198,7 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
         const cleaned = normalizeWhitespace(value);
         nameField.setValue(cleaned);
         if (cleaned !== value) patchItem(item.id, { name: cleaned });
-        if (cleaned.length === 0) nameField.setError("메뉴 이름을 입력해 주세요.");
+        if (cleaned.length === 0) nameField.setError(L("메뉴 이름을 입력해 주세요.", "Please enter a menu item name."));
         else nameField.setError(null);
       },
     });
@@ -179,10 +208,10 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
     let priceField!: TextFieldHandle;
     priceField = createTextField({
       id: `menu-${index + 1}-price`,
-      label: "가격",
+      label: L("가격", "Price"),
       value: item.price,
       maxLength: 12,
-      placeholder: "숫자 또는 문의",
+      placeholder: L("숫자 또는 문의", "Number or ‘Ask’"),
       inputMode: "text",
       onInput: (value) => {
         const filtered = sliceChars(value.replace(/[\u0000-\u001F\u007F]/g, ""), 12);
@@ -193,7 +222,7 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
       onBlur: (value) => {
         const normalized = normalizePrice(value);
         if (normalized === null) {
-          priceField.setError("숫자 또는 ‘문의’");
+          priceField.setError(L("숫자 또는 ‘문의’", "Number or ‘Ask’"));
         } else {
           priceField.setError(null);
           priceField.setValue(normalized);
@@ -203,14 +232,40 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
     });
     priceField.input.classList.add("menu-item__price-input");
 
+    // 분류 (선택)
+    let categoryField!: TextFieldHandle;
+    categoryField = createTextField({
+      id: `menu-${index + 1}-category`,
+      label: L("분류 (선택)", "Category (optional)"),
+      value: item.category,
+      maxLength: MENU_CATEGORY_MAX,
+      placeholder: L("예: 음료, 디저트", "e.g. Drinks, Desserts"),
+      hint: L(
+        "같은 분류가 이어지면 목록형·대표 메뉴 강조형에서 머리글로 묶여요.",
+        "Consecutive items with the same category are grouped under a heading in Classic list and Featured item layouts.",
+      ),
+      onInput: (value) => {
+        const filtered = sliceChars(value.replace(/[\u0000-\u001F\u007F]/g, ""), MENU_CATEGORY_MAX);
+        if (filtered !== value) categoryField.setValue(filtered);
+        patchItem(item.id, { category: filtered });
+      },
+      onBlur: (value) => {
+        const cleaned = normalizeWhitespace(value);
+        if (cleaned !== value) {
+          categoryField.setValue(cleaned);
+          patchItem(item.id, { category: cleaned });
+        }
+      },
+    });
+
     // 설명
     let descriptionField!: TextFieldHandle;
     descriptionField = createTextField({
       id: `menu-${index + 1}-desc`,
-      label: "설명 (선택)",
+      label: L("설명 (선택)", "Description (optional)"),
       value: item.description,
       maxLength: MENU_DESC_MAX,
-      placeholder: "한 줄 설명 (선택)",
+      placeholder: L("한 줄 설명 (선택)", "One-line description (optional)"),
       showCount: true,
       onInput: (value) => {
         const filtered = sliceChars(value.replace(/[\u0000-\u001F\u007F]/g, ""), MENU_DESC_MAX);
@@ -230,9 +285,9 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
     const badge = h(
       "select",
       { class: "input", id: `menu-${index + 1}-badge` },
-      h("option", { value: "", text: "없음" }),
-      h("option", { value: "추천", text: "추천" }),
-      h("option", { value: "인기", text: "인기" }),
+      h("option", { value: "", text: L("없음", "None") }),
+      h("option", { value: "추천", text: L("추천", "Pick") }),
+      h("option", { value: "인기", text: L("인기", "Hot") }),
     );
     setInputValue(badge, item.badge);
     badge.addEventListener("change", () => {
@@ -242,7 +297,7 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
     const badgeField = h(
       "div",
       { class: "field field--badge" },
-      h("div", { class: "field__top" }, h("label", { class: "field__label", for: `menu-${index + 1}-badge`, text: "배지" })),
+      h("div", { class: "field__top" }, h("label", { class: "field__label", for: `menu-${index + 1}-badge`, text: L("배지", "Badge") })),
       badge,
     );
 
@@ -253,13 +308,21 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
         h("div", { class: "menu-item__cell menu-item__cell--name" }, nameField.wrap),
         h("div", { class: "menu-item__cell menu-item__cell--price" }, priceField.wrap),
         badgeField,
+        h("div", { class: "menu-item__cell menu-item__cell--category" }, categoryField.wrap),
         h("div", { class: "menu-item__cell menu-item__cell--desc" }, descriptionField.wrap),
       ),
     );
 
     return {
       fieldset,
-      refs: { name: nameField, price: priceField, description: descriptionField, badge, fieldset },
+      refs: {
+        name: nameField,
+        price: priceField,
+        category: categoryField,
+        description: descriptionField,
+        badge,
+        fieldset,
+      },
     };
   };
 
@@ -280,10 +343,10 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
   // ── 하단 안내문 ─────────────────────────────────────────
   const noteField = createTextField({
     id: "menu-note",
-    label: "하단 안내문 (선택)",
+    label: L("하단 안내문 (선택)", "Footer note (optional)"),
     maxLength: MENU_NOTE_MAX,
-    placeholder: "예: 가격은 사정에 따라 달라질 수 있어요.",
-    hint: "메뉴판 맨 아래에 한 줄로 들어가요. 비워도 돼요.",
+    placeholder: L("예: 가격은 사정에 따라 달라질 수 있어요.", "e.g. Prices may change without notice."),
+    hint: L("메뉴판 맨 아래에 한 줄로 들어가요. 비워도 돼요.", "Appears as one line at the bottom of the menu. You can leave it blank."),
     showCount: true,
     onInput: (value) => {
       const filtered = sliceChars(value.replace(/[\u0000-\u001F\u007F]/g, ""), MENU_NOTE_MAX);
@@ -302,10 +365,11 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
   // ── 배치 변형 ───────────────────────────────────────────
   const layoutGroup = createSegmented<BrandProject["menuLayout"]>({
     name: "kit-menu-layout",
-    label: "메뉴 배치",
+    label: L("메뉴 배치", "Menu layout"),
     options: [
-      { value: "classic", label: "목록형" },
-      { value: "cards", label: "카드형" },
+      { value: "classic", label: L("목록형", "Classic list") },
+      { value: "cards", label: L("카드형", "Cards") },
+      { value: "feature", label: L("대표 메뉴 강조", "Featured item") },
     ],
     onChange: (value) => ctx.update({ menuLayout: value }),
   });
@@ -315,7 +379,10 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
     { class: "menu-editor" },
     h("p", {
       class: "field__hint",
-      text: "메뉴 이름과 가격은 꼭 넣어 주세요. 설명과 배지는 선택이에요. 메뉴판에는 3~8개가 들어가요.",
+      text: L(
+        "메뉴 이름과 가격은 꼭 넣어 주세요. 분류·설명·배지는 선택이에요. 메뉴판에는 3~8개가 들어가요. 분류는 목록형과 대표 메뉴 강조형에서 머리글로 보여요.",
+        "Menu name and price are required; category, description, and badge are optional. A menu holds 3–8 items. Categories appear as headings in Classic list and Featured item layouts.",
+      ),
     }),
     itemsContainer,
     statusLine,
@@ -336,6 +403,7 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
           if (!refs) continue;
           refs.name.setValue(item.name);
           refs.price.setValue(item.price);
+          refs.category.setValue(item.category ?? "");
           refs.description.setValue(item.description);
           setInputValue(refs.badge, item.badge);
           if (normalizeWhitespace(item.name).length > 0) refs.name.setError(null);
@@ -348,6 +416,7 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
           if (!refs) continue;
           refs.name.setValue(item.name);
           refs.price.setValue(item.price);
+          refs.category.setValue(item.category ?? "");
           refs.description.setValue(item.description);
           setInputValue(refs.badge, item.badge);
         }
@@ -358,13 +427,22 @@ export function createMenuEditor(ctx: KitControlContext): KitControl {
       const count = items.length;
       addBtn.disabled = count >= MENU_MAX_ITEMS;
       if (count < MENU_MIN_ITEMS) {
-        statusLine.textContent = `메뉴판을 인쇄·저장하려면 메뉴가 ${MENU_MIN_ITEMS}개 이상 필요해요. (지금 ${count}개)`;
+        statusLine.textContent = L(
+          `메뉴판을 인쇄·저장하려면 메뉴가 ${MENU_MIN_ITEMS}개 이상 필요해요. (지금 ${count}개)`,
+          `At least ${MENU_MIN_ITEMS} menu items are needed to print or save the menu. (${count} now)`,
+        );
         statusLine.className = "menu-status menu-status--warn";
       } else if (count >= MENU_MAX_ITEMS) {
-        statusLine.textContent = `메뉴 ${count}개 · ${MENU_MAX_ITEMS}개까지 넣을 수 있어요.`;
+        statusLine.textContent = L(
+          `메뉴 ${count}개 · ${MENU_MAX_ITEMS}개까지 넣을 수 있어요.`,
+          `${count} items · up to ${MENU_MAX_ITEMS} allowed.`,
+        );
         statusLine.className = "menu-status";
       } else {
-        statusLine.textContent = `메뉴 ${count}개 · 3~8개까지 넣을 수 있어요.`;
+        statusLine.textContent = L(
+          `메뉴 ${count}개 · 3~8개까지 넣을 수 있어요.`,
+          `${count} items · 3–8 items allowed.`,
+        );
         statusLine.className = "menu-status";
       }
 

@@ -1,6 +1,7 @@
 import type { AppContext } from "../app/router";
 import { TONE_DESCRIPTIONS, TONE_LABELS } from "../data/naming";
-import { KEYWORD_TAGS } from "../data/tags";
+import { getKeywordTags } from "../data/tags";
+import { L } from "../i18n/lang";
 import { createEmptyDraft, TONES, USE_CASE_LABELS, USE_CASES } from "../domain/brand";
 import { KEYWORD_MAX, validateKeyword } from "../domain/text";
 import type { BrandDraft, Tone, UseCase } from "../domain/types";
@@ -25,14 +26,14 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): () => void {
 
   const header = createHeader({
     backHref: "#/home",
-    backLabel: "홈",
-    eyebrow: "새 브랜드 · 1 / 2",
-    title: "브랜드 설정",
+    backLabel: L("홈", "Home"),
+    eyebrow: L("새 브랜드 · 1 / 2", "New brand · 1 / 2"),
+    title: L("브랜드 설정", "Brand setup"),
   });
 
   // ── 업종/용도 ──────────────────────────────────────────
   const useCaseFieldset = h("fieldset", { class: "field-group" },
-    h("legend", { class: "field-group__legend", text: "업종/용도" }),
+    h("legend", { class: "field-group__legend", text: L("업종/용도", "Category / use") }),
     h(
       "div",
       { class: "radio-cards radio-cards--three" },
@@ -102,7 +103,7 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): () => void {
     } else if (keywords[1] === "") {
       keywords[1] = tag;
     } else {
-      showToast("키워드는 2개까지 고를 수 있어요. 하나를 먼저 빼 주세요.");
+      showToast(L("키워드는 2개까지 고를 수 있어요. 하나를 먼저 빼 주세요.", "You can pick up to 2 keywords. Remove one first."));
       return;
     }
     updateDraft({ keywords });
@@ -114,11 +115,11 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): () => void {
   ([0, 1] as const).forEach((index) => {
     const field = createTextField({
       id: `keyword-${index + 1}`,
-      label: `키워드 ${index + 1}`,
+      label: L(`키워드 ${index + 1}`, `Keyword ${index + 1}`),
       value: draft.keywords[index] ?? "",
       maxLength: KEYWORD_MAX,
-      placeholder: index === 0 ? "예: 팝콘" : "예: 구름",
-      hint: "1~6자, 한글·영문·숫자",
+      placeholder: index === 0 ? L("예: 팝콘", "e.g. popcorn") : L("예: 구름", "e.g. cloud"),
+      hint: L("1~6자, 한글·영문·숫자", "1–6 characters: Korean/English letters, numbers"),
       showCount: true,
       onInput: (value) => setKeywordAt(index, value),
     });
@@ -128,8 +129,11 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): () => void {
 
   const tagGrid = h(
     "div",
-    { class: "tag-grid", attrs: { role: "group", "aria-label": "추천 키워드 태그 40개" } },
-    KEYWORD_TAGS.map((tag) => {
+    {
+      class: "tag-grid",
+      attrs: { role: "group", "aria-label": L("추천 키워드 태그 40개", "40 suggested keyword tags") },
+    },
+    getKeywordTags().map((tag) => {
       const button = h("button", {
         type: "button",
         class: "tag-chip",
@@ -145,21 +149,33 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): () => void {
   const keywordFieldset = h(
     "fieldset",
     { class: "field-group" },
-    h("legend", { class: "field-group__legend", text: "키워드 (2개)" }),
-    h("p", { class: "field__hint", text: "가게나 프로젝트를 떠올리게 하는 낱말을 두 개 골라요. 직접 입력하거나 아래 추천 태그를 눌러도 돼요." }),
+    h("legend", { class: "field-group__legend", text: L("키워드 (2개)", "Keywords (2)") }),
+    h("p", {
+      class: "field__hint",
+      text: L(
+        "가게나 프로젝트를 떠올리게 하는 낱말을 두 개 골라요. 직접 입력하거나 아래 추천 태그를 눌러도 돼요.",
+        "Pick two words that remind you of your shop or project. Type them in or tap a suggested tag below.",
+      ),
+    }),
     h("div", { class: "keyword-slots" }, fields[0].wrap, fields[1].wrap),
     h(
       "details",
       { class: "tag-picker", open: true },
-      h("summary", { class: "tag-picker__summary", text: `추천 태그 40개 보기` }),
-      h("p", { class: "field__hint", text: "태그를 누르면 빈 키워드 칸에 차례로 들어가요. 다시 누르면 빠져요." }),
+      h("summary", { class: "tag-picker__summary", text: L("추천 태그 40개 보기", "Show 40 suggested tags") }),
+      h("p", {
+        class: "field__hint",
+        text: L(
+          "태그를 누르면 빈 키워드 칸에 차례로 들어가요. 다시 누르면 빠져요.",
+          "Tap a tag to fill the next empty keyword slot. Tap it again to remove it.",
+        ),
+      }),
       tagGrid,
     ),
   );
 
   // ── 분위기 ─────────────────────────────────────────────
   const toneFieldset = h("fieldset", { class: "field-group" },
-    h("legend", { class: "field-group__legend", text: "분위기" }),
+    h("legend", { class: "field-group__legend", text: L("분위기", "Mood") }),
     h(
       "div",
       { class: "radio-cards radio-cards--four" },
@@ -190,7 +206,7 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): () => void {
   const submitButton = h("button", {
     type: "submit",
     class: "btn btn--primary btn--lg btn-pulse",
-    text: "이름 후보 만들기 →",
+    text: L("이름 후보 만들기 →", "Get name ideas →"),
     attrs: { "data-testid": "make-names" },
   });
 
@@ -217,7 +233,10 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): () => void {
       }
     });
     if (firstInvalid >= 0) {
-      formError.textContent = "키워드 두 개를 모두 채워 주세요. (한글·영문·숫자 1~6자)";
+      formError.textContent = L(
+        "키워드 두 개를 모두 채워 주세요. (한글·영문·숫자 1~6자)",
+        "Please fill in both keywords. (Korean/English letters or numbers, 1–6 characters)",
+      );
       formError.hidden = false;
       fields[firstInvalid].input.focus();
       return;
@@ -244,11 +263,29 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): () => void {
     "main",
     { id: "main", class: "setup", tabindex: -1 },
     h("div", { class: "setup-intro" },
-      h("p", { class: "setup-intro__lead", text: "어떤 가게나 프로젝트인지 알려 주면 어울리는 이름 후보 5개를 만들어 드려요." }),
-      h("p", { class: "setup-intro__sub", text: "1분이면 충분해요. 키워드와 분위기는 나중에 이름 후보 화면에서 다시 바꿀 수 있어요." }),
+      h("p", {
+        class: "setup-intro__lead",
+        text: L(
+          "어떤 가게나 프로젝트인지 알려 주면 어울리는 이름 후보 5개를 만들어 드려요.",
+          "Tell us about your shop or project, and we'll create 5 name ideas that fit.",
+        ),
+      }),
+      h("p", {
+        class: "setup-intro__sub",
+        text: L(
+          "1분이면 충분해요. 키워드와 분위기는 나중에 이름 후보 화면에서 다시 바꿀 수 있어요.",
+          "It takes about a minute. You can change the keywords and mood later on the name ideas screen.",
+        ),
+      }),
     ),
     form,
-    h("p", { class: "setup-footnote", text: "이름 후보는 아이디어용이에요. 실제 사용 전 공식 상표 검색으로 중복을 확인하세요." }),
+    h("p", {
+      class: "setup-footnote",
+      text: L(
+        "이름 후보는 아이디어용이에요. 실제 사용 전 공식 상표 검색으로 중복을 확인하세요.",
+        "Name ideas are for inspiration only. Check for duplicates in an official trademark search before you use one.",
+      ),
+    }),
   );
 
   const screen = h("div", { class: "screen screen--setup" }, header.el, main);

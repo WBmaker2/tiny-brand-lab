@@ -1,7 +1,9 @@
 import type { SymbolId, SymbolTag } from "../domain/types";
+import { biList, biRecord } from "../i18n/lang";
+import { EN } from "./en";
 
 /**
- * 브랜드 심볼 24종. 모두 자체 제작한 단순 도형·선 조합이다.
+ * 브랜드 심볼 48종. 모두 자체 제작한 단순 도형·선 조합이다.
  * viewBox는 0 0 64 64, 선은 currentColor를 쓴다. 외부 URL·이미지·<use> 참조는 없다.
  * body 안의 요소는 부모 <g fill="none" stroke="currentColor" stroke-width="4.5"
  * stroke-linecap="round" stroke-linejoin="round"> 안에 들어간다.
@@ -17,7 +19,7 @@ export type SymbolIcon = {
 export const ICON_STROKE_WIDTH = 4.5;
 export const ICON_VIEWBOX = "0 0 64 64";
 
-export const SYMBOL_TAG_LABELS: Record<SymbolTag, string> = {
+const SYMBOL_TAG_LABELS_KO: Record<SymbolTag, string> = {
   food: "음식",
   nature: "자연",
   study: "학용",
@@ -25,7 +27,13 @@ export const SYMBOL_TAG_LABELS: Record<SymbolTag, string> = {
   life: "생활",
 };
 
-export const SYMBOL_ICONS: SymbolIcon[] = [
+/** 지금 언어에 맞는 심볼 태그 이름 */
+export const SYMBOL_TAG_LABELS: Record<SymbolTag, string> = biRecord(
+  SYMBOL_TAG_LABELS_KO,
+  EN.iconTags,
+);
+
+const KO_SYMBOL_ICONS: SymbolIcon[] = [
   {
     id: "popcorn",
     name: "팝콘",
@@ -194,7 +202,178 @@ export const SYMBOL_ICONS: SymbolIcon[] = [
     keywords: ["집", "가게", "마을", "집들이"],
     body: `<path d="M8 30L32 10l24 20"/><path d="M14 27v26h36V27"/><path d="M27 53V38h10v16"/>`,
   },
+  {
+    id: "icecream",
+    name: "아이스크림",
+    tag: "food",
+    keywords: ["아이스크림", "디저트", "여름", "달콤"],
+    body: `<path d="M22 30h20L33 56z"/><circle cx="32" cy="21" r="11"/><path d="M24 21c2-4 6-6 10-5"/>`,
+  },
+  {
+    id: "cake",
+    name: "케이크",
+    tag: "food",
+    keywords: ["케이크", "생일", "축하", "베이커리"],
+    body: `<path d="M14 52h36V38H14z"/><path d="M20 38V30h24v8"/><path d="M32 30V20"/><circle cx="32" cy="16" r="3" fill="currentColor" stroke="none"/><path d="M14 45c3 3 6 3 9 0s6-3 9 0 6 3 9 0 6-3 9 0"/>`,
+  },
+  {
+    id: "cookie",
+    name: "쿠키",
+    tag: "food",
+    keywords: ["쿠키", "간식", "과자", "구움"],
+    body: `<circle cx="32" cy="32" r="22"/><circle cx="24" cy="24" r="2.6" fill="currentColor" stroke="none"/><circle cx="40" cy="25" r="2.6" fill="currentColor" stroke="none"/><circle cx="31" cy="36" r="2.6" fill="currentColor" stroke="none"/><circle cx="42" cy="40" r="2.6" fill="currentColor" stroke="none"/><circle cx="22" cy="41" r="2.6" fill="currentColor" stroke="none"/>`,
+  },
+  {
+    id: "soup",
+    name: "수프",
+    tag: "food",
+    keywords: ["수프", "스프", "따뜻", "한 끼"],
+    body: `<path d="M10 34h44c0 11-7 18-16 18H26c-9 0-16-7-16-18z"/><path d="M22 56h20"/><path d="M24 24c0-4 4-4 4-8M33 22c0-4 4-4 4-8"/>`,
+  },
+  {
+    id: "noodle",
+    name: "국수",
+    tag: "food",
+    keywords: ["국수", "라면", "면", "분식"],
+    body: `<path d="M10 34h44c0 11-7 18-16 18H26c-9 0-16-7-16-18z"/><path d="M18 34c4-5 8-5 12 0M34 34c4-5 8-5 12 0"/><path d="M30 8l8 20M42 8l2 20"/>`,
+  },
+  {
+    id: "tea",
+    name: "차",
+    tag: "food",
+    keywords: ["차", "티", "다방", "따뜻"],
+    body: `<path d="M12 28h32v14a12 12 0 0 1-12 12h-8a12 12 0 0 1-12-12z"/><path d="M44 32h5a7 7 0 0 1 0 14h-5"/><path d="M22 20c0-4 4-4 4-8M32 20c0-4 4-4 4-8"/><path d="M8 58h40"/>`,
+  },
+  {
+    id: "candy",
+    name: "사탕",
+    tag: "food",
+    keywords: ["사탕", "캔디", "달콤", "간식"],
+    body: `<circle cx="32" cy="32" r="11"/><path d="M21 32l-12-8v16zM43 32l12-8v16z"/>`,
+  },
+  {
+    id: "rain",
+    name: "비",
+    tag: "nature",
+    keywords: ["비", "장마", "빗방울", "날씨"],
+    body: `<path d="M18 32h28a9 9 0 0 0 1-18 13 13 0 0 0-25-4 11 11 0 0 0-4 22z"/><path d="M22 42l-3 8M32 42l-3 8M42 42l-3 8"/>`,
+  },
+  {
+    id: "snow",
+    name: "눈",
+    tag: "nature",
+    keywords: ["눈", "눈송이", "겨울", "날씨"],
+    body: `<path d="M32 10v44M12 21l40 22M52 21L12 43"/><path d="M26 14l6 6 6-6M26 50l6-6 6 6"/>`,
+  },
+  {
+    id: "fire",
+    name: "불",
+    tag: "nature",
+    keywords: ["불", "불꽃", "캠프", "따뜻"],
+    body: `<path d="M32 8c2 10 15 15 15 29a15 15 0 0 1-30 0c0-6 3-11 7-15 0 4 2 7 4 7 0-8 2-15 4-21z"/><path d="M32 36c3 4 5 6 5 10a5 5 0 0 1-10 0c0-4 2-6 5-10z"/>`,
+  },
+  {
+    id: "wind",
+    name: "바람",
+    tag: "nature",
+    keywords: ["바람", "산들", "하늘", "날씨"],
+    body: `<path d="M8 22h28a7 7 0 1 0-6-10"/><path d="M8 34h40a7 7 0 1 1-6 10"/><path d="M8 46h18a6 6 0 1 1-5 9"/>`,
+  },
+  {
+    id: "mountain",
+    name: "산",
+    tag: "nature",
+    keywords: ["산", "등산", "여행", "자연"],
+    body: `<path d="M6 52L24 20l10 16 6-8 18 24z"/><circle cx="46" cy="16" r="5"/>`,
+  },
+  {
+    id: "sprout",
+    name: "새싹",
+    tag: "nature",
+    keywords: ["새싹", "식물", "성장", "정원"],
+    body: `<path d="M32 54V32"/><path d="M32 36c-10 0-16-6-16-14 10 0 16 4 16 14z"/><path d="M32 30c0-8 6-14 16-14 0 10-6 14-16 14z"/><path d="M16 54h32"/>`,
+  },
+  {
+    id: "scissors",
+    name: "가위",
+    tag: "study",
+    keywords: ["가위", "만들기", "공작", "문구"],
+    body: `<circle cx="18" cy="18" r="7"/><circle cx="18" cy="46" r="7"/><path d="M23 22l28 28M23 42l28-28"/>`,
+  },
+  {
+    id: "ruler",
+    name: "자",
+    tag: "study",
+    keywords: ["자", "측정", "수학", "그리기"],
+    body: `<rect x="8" y="24" width="48" height="16" rx="3"/><path d="M16 24v8M24 24v6M32 24v8M40 24v6M48 24v8"/>`,
+  },
+  {
+    id: "globe",
+    name: "지구본",
+    tag: "study",
+    keywords: ["지구본", "세계", "지리", "여행"],
+    body: `<circle cx="32" cy="32" r="22"/><ellipse cx="32" cy="32" rx="10" ry="22"/><path d="M10 32h44M14.5 20h35M14.5 44h35"/>`,
+  },
+  {
+    id: "puzzle",
+    name: "퍼즐",
+    tag: "study",
+    keywords: ["퍼즐", "문제", "조각", "생각"],
+    body: `<path d="M12 22h12a6 6 0 1 1 12 0h14v12a6 6 0 1 0 0 12v8H36a6 6 0 1 0-12 0H12V44a6 6 0 1 1 0-12z"/>`,
+  },
+  {
+    id: "gamepad",
+    name: "게임기",
+    tag: "activity",
+    keywords: ["게임기", "게임", "오락", "조이스틱"],
+    body: `<rect x="6" y="20" width="52" height="26" rx="13"/><path d="M20 33h10M25 28v10"/><circle cx="42" cy="30" r="2.5" fill="currentColor" stroke="none"/><circle cx="48" cy="37" r="2.5" fill="currentColor" stroke="none"/>`,
+  },
+  {
+    id: "film",
+    name: "영화",
+    tag: "activity",
+    keywords: ["영화", "필름", "상영", "영상"],
+    body: `<rect x="10" y="14" width="44" height="36" rx="6"/><path d="M21 14v36M43 14v36M10 26h11M10 38h11M43 26h11M43 38h11"/>`,
+  },
+  {
+    id: "ticket",
+    name: "티켓",
+    tag: "activity",
+    keywords: ["티켓", "입장권", "공연", "초대"],
+    body: `<path d="M10 18h44a4 4 0 0 1 4 4v6a4 4 0 0 0 0 8v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-6a4 4 0 0 0 0-8v-6a4 4 0 0 1 4-4z"/><path d="M32 18v28"/>`,
+  },
+  {
+    id: "mic",
+    name: "마이크",
+    tag: "activity",
+    keywords: ["마이크", "발표", "노래", "공연"],
+    body: `<rect x="24" y="8" width="16" height="26" rx="8"/><path d="M16 30c0 9 7 15 16 15s16-6 16-15"/><path d="M32 45v9M22 54h20"/>`,
+  },
+  {
+    id: "gift",
+    name: "선물",
+    tag: "life",
+    keywords: ["선물", "상자", "리본", "축하"],
+    body: `<rect x="10" y="26" width="44" height="28" rx="4"/><rect x="8" y="18" width="48" height="10" rx="3"/><path d="M32 18v36"/><path d="M32 18c-4-8-14-8-14-1 0 4 8 3 14 1zM32 18c4-8 14-8 14-1 0 4-8 3-14 1z"/>`,
+  },
+  {
+    id: "bag",
+    name: "가방",
+    tag: "life",
+    keywords: ["가방", "쇼핑", "장바구니", "포장"],
+    body: `<path d="M14 22h36l4 32H10z"/><path d="M23 22a9 9 0 0 1 18 0"/>`,
+  },
+  {
+    id: "shirt",
+    name: "옷",
+    tag: "life",
+    keywords: ["옷", "티셔츠", "의류", "패션"],
+    body: `<path d="M22 12l-12 8 6 9 6-4v27h20V25l6 4 6-9-12-8c-2 4-6 6-10 6s-8-2-10-6z"/>`,
+  },
 ];
+
+/** 지금 언어에 맞는 심볼 목록 (이름·검색어가 영어 모드에서 바뀐다) */
+export const SYMBOL_ICONS: SymbolIcon[] = biList(KO_SYMBOL_ICONS, EN.icons);
 
 export const SYMBOL_IDS: SymbolId[] = SYMBOL_ICONS.map((i) => i.id);
 

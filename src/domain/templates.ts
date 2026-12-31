@@ -1,7 +1,9 @@
+import { EN } from "../data/en";
+import { biList, L } from "../i18n/lang";
 import { validateCustomName } from "./naming";
 import { effectiveTokens, paletteWarnings } from "./palette";
 import type { BrandProject, TemplateId } from "./types";
-import { charLength, josa, normalizeWhitespace } from "./text";
+import { charLength, josa, normalizeWhitespace, SCHEDULE_MAX_LINES } from "./text";
 
 /**
  * A4(210×297mm @96dpi) 노드 794×1123px 기준 PNG 1240×1754 배율.
@@ -30,9 +32,9 @@ export type TemplateMeta = {
   printable: boolean;
 };
 
-export const TEMPLATE_IDS: TemplateId[] = ["sign", "logo", "menu", "poster", "guide"];
+export const TEMPLATE_IDS: TemplateId[] = ["sign", "logo", "menu", "poster", "guide", "card", "story", "banner"];
 
-export const TEMPLATES: Record<TemplateId, TemplateMeta> = {
+const KO_TEMPLATES: Record<TemplateId, TemplateMeta> = {
   sign: {
     id: "sign",
     label: "간판",
@@ -83,7 +85,60 @@ export const TEMPLATES: Record<TemplateId, TemplateMeta> = {
     pngPixelRatio: null,
     printable: true,
   },
+  card: {
+    id: "card",
+    label: "명함",
+    description: "명함 (90×54mm, PNG 1800×1080, A4 8장 인쇄)",
+    width: 900,
+    height: 540,
+    ratioLabel: "90×54mm",
+    pngPixelRatio: 2,
+    printable: true,
+  },
+  story: {
+    id: "story",
+    label: "SNS 스토리",
+    description: "SNS 스토리 (세로 9:16, 1080×1920)",
+    width: 1080,
+    height: 1920,
+    ratioLabel: "9:16",
+    pngPixelRatio: 1,
+    printable: false,
+  },
+  banner: {
+    id: "banner",
+    label: "현수막",
+    description: "현수막 (가로 4:1, 1600×400, PNG 3200×800)",
+    width: 1600,
+    height: 400,
+    ratioLabel: "4:1",
+    pngPixelRatio: 2,
+    printable: false,
+  },
 };
+
+/** 지금 언어에 맞는 템플릿 목록 (label·description이 영어 모드에서 바뀐다) */
+export const TEMPLATES: Record<TemplateId, TemplateMeta> = Object.fromEntries(
+  biList(
+    TEMPLATE_IDS.map((id) => KO_TEMPLATES[id]),
+    EN.templates,
+  ).map((meta) => [meta.id, meta]),
+) as Record<TemplateId, TemplateMeta>;
+
+/** QR 코드로 만들 수 있는 링크인지 (http/https, 공백 없음) */
+export function isValidPosterLink(link: string): boolean {
+  const trimmed = link.trim();
+  return /^https?:\/\/[^\s]+$/i.test(trimmed);
+}
+
+/** 프로그램(시간표) 입력을 줄 단위로 나눈다 (빈 줄 제외, 최대 SCHEDULE_MAX_LINES줄) */
+export function posterScheduleLines(schedule: string): string[] {
+  return schedule
+    .split(/\r?\n/)
+    .map((line) => normalizeWhitespace(line))
+    .filter((line) => line.length > 0)
+    .slice(0, SCHEDULE_MAX_LINES);
+}
 
 export function getTemplate(id: TemplateId): TemplateMeta {
   return TEMPLATES[id];
@@ -113,21 +168,49 @@ export function menuIssues(project: BrandProject): string[] {
   const issues: string[] = [];
   const count = project.menuItems.length;
   if (count < MENU_MIN_ITEMS) {
-    issues.push(`메뉴를 ${MENU_MIN_ITEMS}개 이상 채워 주세요. (지금 ${count}개)`);
+    issues.push(
+      L(
+        `메뉴를 ${MENU_MIN_ITEMS}개 이상 채워 주세요. (지금 ${count}개)`,
+        `Add at least ${MENU_MIN_ITEMS} menu items. (now ${count})`,
+      ),
+    );
   }
   if (count > MENU_MAX_ITEMS) {
-    issues.push(`메뉴는 ${MENU_MAX_ITEMS}개까지 넣을 수 있어요.`);
+    issues.push(
+      L(
+        `메뉴는 ${MENU_MAX_ITEMS}개까지 넣을 수 있어요.`,
+        `You can add up to ${MENU_MAX_ITEMS} menu items.`,
+      ),
+    );
   }
   project.menuItems.forEach((item, index) => {
-    const label = `${index + 1}번 메뉴`;
+    const label = L(`${index + 1}번 메뉴`, `Menu item ${index + 1}`);
     const name = normalizeWhitespace(item.name);
-    if (name.length === 0) issues.push(`${label} 이름을 입력해 주세요.`);
-    else if (charLength(name) > 20) issues.push(`${label} 이름은 20자까지 쓸 수 있어요.`);
+    if (name.length === 0) {
+      issues.push(L(`${label} 이름을 입력해 주세요.`, `${label} needs a name.`));
+    } else if (charLength(name) > 20) {
+      issues.push(
+        L(
+          `${label} 이름은 20자까지 쓸 수 있어요.`,
+          `${label} name can be up to 20 characters.`,
+        ),
+      );
+    }
     if (!isValidMenuPrice(item.price)) {
-      issues.push(`${label} 가격은 숫자나 ‘문의’로 적어 주세요.`);
+      issues.push(
+        L(
+          `${label} 가격은 숫자나 ‘문의’로 적어 주세요.`,
+          `${label} price should be a number or ‘Ask’.`,
+        ),
+      );
     }
     if (charLength(normalizeWhitespace(item.description)) > 30) {
-      issues.push(`${label} 설명은 30자까지 쓸 수 있어요.`);
+      issues.push(
+        L(
+          `${label} 설명은 30자까지 쓸 수 있어요.`,
+          `${label} description can be up to 30 characters.`,
+        ),
+      );
     }
   });
   return issues;
@@ -136,16 +219,18 @@ export function menuIssues(project: BrandProject): string[] {
 export function isValidMenuPrice(price: string): boolean {
   const trimmed = price.trim();
   if (trimmed === "문의") return true;
+  // 영어 안내 문구의 ‘Ask’도 가격 문의로 받아 준다.
+  if (/^ask(?:\s+us)?$/i.test(trimmed)) return true;
   return /^\d{1,9}$/.test(trimmed.replace(/[,\s]/g, ""));
 }
 
 /** 포스터에서 비어 있는 선택 항목의 이름 (인쇄 전 안내용, D10) */
 export function posterEmptyFields(project: BrandProject): string[] {
   const labels: Array<[keyof BrandProject["poster"], string]> = [
-    ["intro", "한 줄 소개"],
-    ["date", "날짜"],
-    ["time", "시간"],
-    ["place", "장소"],
+    ["intro", L("한 줄 소개", "Short intro")],
+    ["date", L("날짜", "Date")],
+    ["time", L("시간", "Time")],
+    ["place", L("장소", "Place")],
   ];
   const empty: string[] = [];
   for (const [key, label] of labels) {
@@ -178,7 +263,10 @@ export function checkExport(
   if (kind === "png" && meta.pngPixelRatio === null) {
     return {
       ok: false,
-      reason: `${meta.label} 카드는 인쇄로만 저장할 수 있어요.`,
+      reason: L(
+        `${meta.label} 카드는 인쇄로만 저장할 수 있어요.`,
+        `${meta.label} can only be saved as a print.`,
+      ),
       notices,
       needsContrastConfirm,
     };
@@ -186,7 +274,10 @@ export function checkExport(
   if (kind === "print" && !meta.printable) {
     return {
       ok: false,
-      reason: `${meta.label}${josa(meta.label, "은/는")} PNG로 저장해 주세요.`,
+      reason: L(
+        `${meta.label}${josa(meta.label, "은/는")} PNG로 저장해 주세요.`,
+        `${meta.label} can only be saved as a PNG.`,
+      ),
       notices,
       needsContrastConfirm,
     };
@@ -196,7 +287,10 @@ export function checkExport(
   if (!nameCheck.ok) {
     return {
       ok: false,
-      reason: `브랜드 이름을 확인해 주세요. ${nameCheck.reason}`,
+      reason: L(
+        `브랜드 이름을 확인해 주세요. ${nameCheck.reason}`,
+        `Please check the brand name. ${nameCheck.reason}`,
+      ),
       notices,
       needsContrastConfirm,
     };
@@ -214,22 +308,39 @@ export function checkExport(
     }
   }
 
-  if (template === "poster") {
+  if (template === "poster" || template === "story") {
+    const label = meta.label;
     if (!isPosterTitleValid(project)) {
       const title = normalizeWhitespace(project.poster.eventTitle);
       return {
         ok: false,
         reason:
           title.length === 0
-            ? "포스터에 넣을 행사 제목을 입력해 주세요."
-            : "행사 제목은 30자까지 쓸 수 있어요.",
+            ? L(
+                `${label}에 넣을 행사 제목을 입력해 주세요.`,
+                `Please enter an event title for the ${label}.`,
+              )
+            : L(
+                "행사 제목은 30자까지 쓸 수 있어요.",
+                "Event titles can be up to 30 characters.",
+              ),
         notices,
         needsContrastConfirm,
       };
     }
     const empty = posterEmptyFields(project);
     if (empty.length > 0) {
-      notices.push(`비어 있어서 넣지 않는 항목: ${empty.join(", ")}`);
+      notices.push(
+        L(`비어 있어서 넣지 않는 항목: ${empty.join(", ")}`, `Leaving out empty fields: ${empty.join(", ")}`),
+      );
+    }
+    if (template === "story" && project.poster.link.trim().length > 0 && !isValidPosterLink(project.poster.link)) {
+      notices.push(
+        L(
+          "링크 주소가 http:// 또는 https://로 시작하지 않아 QR 코드를 넣지 않아요.",
+          "The link does not start with http:// or https://, so the QR code is skipped.",
+        ),
+      );
     }
   }
 

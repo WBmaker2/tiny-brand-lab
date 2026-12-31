@@ -1,21 +1,42 @@
 import type { Tone } from "../domain/types";
+import { biRecord, isEnglish } from "../i18n/lang";
+import {
+  BLOCKED_NAMES_EN,
+  BLOCKED_NAME_HINT_EN,
+  MODIFIER_FEEL_EN,
+  MODIFIERS_EN,
+  SAFE_FALLBACK_NAMES_EN,
+  SUFFIX_FEEL_EN,
+  TONE_DESCRIPTIONS_EN,
+  TONE_LABELS_EN,
+  TONE_SUFFIXES_EN,
+} from "./en";
 
-/** 분위기별 표시 이름 */
-export const TONE_LABELS: Record<Tone, string> = {
+/** 분위기별 표시 이름 (한국어 원문) */
+const TONE_LABELS_KO: Record<Tone, string> = {
   cute: "귀여움",
   clean: "단정",
   fun: "유쾌",
   traditional: "전통",
 };
 
-export const TONE_DESCRIPTIONS: Record<Tone, string> = {
+const TONE_DESCRIPTIONS_KO: Record<Tone, string> = {
   cute: "동글동글 포근한 느낌",
   clean: "차분하고 읽기 편한 느낌",
   fun: "발랄하고 장난기 있는 느낌",
   traditional: "정겹고 오래된 느낌",
 };
 
-/** 분위기별 접미사 (이름 끝에 붙는다) */
+/** 지금 언어에 맞는 분위기 표시 이름 (TONE_LABELS[tone]으로 읽는다) */
+export const TONE_LABELS: Record<Tone, string> = biRecord(TONE_LABELS_KO, TONE_LABELS_EN);
+
+/** 지금 언어에 맞는 분위기 설명 (TONE_DESCRIPTIONS[tone]으로 읽는다) */
+export const TONE_DESCRIPTIONS: Record<Tone, string> = biRecord(
+  TONE_DESCRIPTIONS_KO,
+  TONE_DESCRIPTIONS_EN,
+);
+
+/** 분위기별 접미사 (이름 끝에 붙는다) — 한국어 원문 */
 export const TONE_SUFFIXES: Record<Tone, string[]> = {
   cute: ["팝", "콩", "몽", "푸딩", "토끼", "솜", "방울", "냥"],
   clean: ["공방", "스튜디오", "하우스", "룸", "살롱", "마켓", "클래스"],
@@ -23,7 +44,7 @@ export const TONE_SUFFIXES: Record<Tone, string[]> = {
   traditional: ["당", "헌", "재", "방", "정", "고", "원"],
 };
 
-/** 접미사가 주는 느낌 (≤ 40자 문장에 사용) */
+/** 접미사가 주는 느낌 (≤ 40자 문장에 사용) — 한국어 원문 */
 export const SUFFIX_FEEL: Record<string, string> = {
   팝: "톡톡 튀는",
   콩: "동글동글 귀여운",
@@ -242,6 +263,61 @@ export const BLOCKED_NAMES: string[] = [
   "선동",
 ];
 
-/** 차단 안내 문구 (목록 자체는 노출하지 않는다) */
+/** 차단 안내 문구 (목록 자체는 노출하지 않는다) — 한국어 원문 */
 export const BLOCKED_NAME_HINT =
   "이미 사용 중인 브랜드·캐릭터 이름이거나 쓸 수 없는 표현이에요.";
+
+// ── 현재 언어에 맞는 값을 읽는 동적 도우미 (도메인 코드가 사용) ────────────
+
+/** 지금 언어에 맞는 분위기별 접미사 목록 */
+export function toneSuffixes(tone: Tone): string[] {
+  return isEnglish() ? TONE_SUFFIXES_EN[tone] : TONE_SUFFIXES[tone];
+}
+
+/** 지금 언어에 맞는 수식어 목록 */
+export function modifiers(): string[] {
+  return isEnglish() ? MODIFIERS_EN : MODIFIERS;
+}
+
+/** 지금 언어에 맞는 차단 목록 (한국어 목록은 isBlockedName에서 항상 함께 검사) */
+export function blockedNames(): string[] {
+  return isEnglish() ? BLOCKED_NAMES_EN : BLOCKED_NAMES;
+}
+
+/** 지금 언어에 맞는 차단 안내 문구 */
+export function blockedNameHint(): string {
+  return isEnglish() ? BLOCKED_NAME_HINT_EN : BLOCKED_NAME_HINT;
+}
+
+/** 지금 언어에 맞는 수식어 느낌 (없으면 undefined) */
+export function modifierFeel(mod: string): string | undefined {
+  return isEnglish() ? MODIFIER_FEEL_EN[mod] : MODIFIER_FEEL[mod];
+}
+
+/** 지금 언어에 맞는 접미사 느낌 (없으면 undefined) */
+export function suffixFeel(suffix: string): string | undefined {
+  return isEnglish() ? SUFFIX_FEEL_EN[suffix] : SUFFIX_FEEL[suffix];
+}
+
+/** 지금 언어에 맞는 분위기 표시 이름 */
+export function toneLabel(tone: Tone): string {
+  return isEnglish() ? TONE_LABELS_EN[tone] : TONE_LABELS_KO[tone];
+}
+
+/** 지금 언어에 맞는 분위기 설명 */
+export function toneDescription(tone: Tone): string {
+  return isEnglish() ? TONE_DESCRIPTIONS_EN[tone] : TONE_DESCRIPTIONS_KO[tone];
+}
+
+/** 한국어 원문 안전 후보 (키워드가 막혔거나 후보가 부족할 때) */
+const SAFE_FALLBACK_NAMES_KO: Record<Tone, string[]> = {
+  cute: ["몽글가게", "콩이네", "포근마켓"],
+  clean: ["고운공방", "바른스튜디오", "단정마켓"],
+  fun: ["신나는클럽", "엉뚱연구소", "즐거운랜드"],
+  traditional: ["정다운당", "옛고을방", "한결재"],
+};
+
+/** 지금 언어에 맞는 안전 후보 (분위기별 3개) */
+export function safeFallbackNames(tone: Tone): string[] {
+  return isEnglish() ? SAFE_FALLBACK_NAMES_EN[tone] : SAFE_FALLBACK_NAMES_KO[tone];
+}

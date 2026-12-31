@@ -54,7 +54,7 @@ describe("store 초기화", () => {
     expect(state.projects).toHaveLength(1);
     expect(state.projects[0].name).toBe("구름팝");
     expect(state.currentId).toBe(state.projects[0].id);
-    expect(state.settings).toEqual({ fontSize: "lg", reducedMotion: false, contrastWarnings: false });
+    expect(state.settings).toEqual({ fontSize: "lg", reducedMotion: false, contrastWarnings: false, language: "ko" });
     expect(state.draft).toEqual({ ...draft, variant: 2 });
   });
 
@@ -88,7 +88,10 @@ describe("store 초기화", () => {
       fontSize: "md",
       reducedMotion: true,
       contrastWarnings: true,
+      language: "ko",
     });
+    expect(normalizeSettings({ language: "en" }).language).toBe("en");
+    expect(normalizeSettings({ language: "fr" }).language).toBe("ko");
   });
 });
 
@@ -335,6 +338,48 @@ describe("store 프로젝트 관리", () => {
     expect(replaced.ok).toBe(true);
     expect(store.getState().projects).toHaveLength(MAX_PROJECTS);
     expect(store.getState().projects.some((p) => p.id === "b-over")).toBe(true);
+  });
+
+  it("restoreProject는 스냅샷 내용으로 되돌리고 id·createdAt은 유지한다", () => {
+    clock = 1000;
+    const created = store.createProjectFromDraft(draft, "구름팝", "generated");
+    if (!created.ok) throw new Error("create failed");
+    const snapshot = JSON.parse(JSON.stringify(created.project));
+    store.flush();
+    clock = 2000;
+    store.updateProject(created.project.id, { slogan: "바뀐 슬로건", activeTemplate: "menu" });
+
+    clock = 3000;
+    const restored = store.restoreProject(created.project.id, snapshot);
+    expect(restored).toBeDefined();
+    expect(restored?.id).toBe(created.project.id);
+    expect(restored?.createdAt).toBe(1000);
+    expect(restored?.updatedAt).toBe(3000);
+    expect(restored?.slogan).toBe("");
+    expect(restored?.activeTemplate).toBe("sign");
+    expect(store.restoreProject("없는-id", snapshot)).toBeUndefined();
+    vi.advanceTimersByTime(600);
+    expect(JSON.parse(local.getItem(STORAGE_KEYS.projects) as string)[0].slogan).toBe("");
+  });
+
+  it("replaceAllProjects는 목록을 바꾸고 즉시 저장한다", () => {
+    store.createProjectFromDraft(draft, "기존 브랜드", "generated");
+    store.flush();
+    const incoming = [
+      createProjectFromDraft(draft, "가져온 하나", "custom", { now: 1, id: "imp-1" }),
+      createProjectFromDraft(draft, "가져온 둘", "custom", { now: 2, id: "imp-2" }),
+    ];
+    const replaced = store.replaceAllProjects(incoming);
+    expect(replaced).toHaveLength(2);
+    expect(store.getState().projects.map((p) => p.name)).toEqual(["가져온 하나", "가져온 둘"]);
+    expect(store.getState().currentId).toBe("imp-1");
+    expect(store.getState().saveState).toBe("saved");
+    const saved = JSON.parse(local.getItem(STORAGE_KEYS.projects) as string);
+    expect(saved).toHaveLength(2);
+    expect(saved[0].name).toBe("가져온 하나");
+    // 잘못된 항목은 걸러진다
+    const filtered = store.replaceAllProjects([null as never, incoming[0]]);
+    expect(filtered).toHaveLength(1);
   });
 
   it("저장소가 null이어도 메모리에서 동작한다", () => {

@@ -1,11 +1,13 @@
-import type { Palette } from "../domain/types";
+import type { Palette, PaletteTokenName } from "../domain/types";
+import { biList, biRecord } from "../i18n/lang";
+import { EN } from "./en";
 
 /**
- * 팔레트 프리셋 12종.
+ * 팔레트 프리셋 24종.
  * `솜사탕 하늘`은 accent/background, `레몬 축제`는 text/background 대비가 일부러 낮다.
  * 대비 경고와 `고치기` 기능을 수업에서 경험해 보게 하기 위해서다(설계 §4.5).
  */
-export const PALETTES: Palette[] = [
+const KO_PALETTES: Palette[] = [
   {
     id: "butter-popcorn",
     name: "버터 팝콘",
@@ -174,15 +176,200 @@ export const PALETTES: Palette[] = [
     useCases: ["clubExhibit", "service"],
     tones: ["clean", "traditional"],
   },
+  {
+    id: "basil-tomato",
+    name: "바질 토마토",
+    feel: "바질처럼 싱그러운 식탁",
+    tokens: {
+      primary: "#3f8f5b",
+      secondary: "#e2725b",
+      accent: "#1e6b4e",
+      background: "#fbfdf3",
+      text: "#233326",
+    },
+    useCases: ["foodCafe", "classShop"],
+    tones: ["clean", "cute"],
+  },
+  {
+    id: "lavender-dream",
+    name: "라벤더 꿈",
+    feel: "라벤더처럼 은은한 보라",
+    tokens: {
+      primary: "#9b8adb",
+      secondary: "#d6c9f5",
+      accent: "#5847b0",
+      background: "#f8f5ff",
+      text: "#2e2a4a",
+    },
+    useCases: ["classShop", "clubExhibit"],
+    tones: ["cute", "clean"],
+  },
+  {
+    id: "cherry-soda",
+    name: "체리 소다",
+    feel: "체리처럼 톡톡 튀는 분홍",
+    tokens: {
+      primary: "#e0457b",
+      secondary: "#ffb3c7",
+      accent: "#a61e4d",
+      background: "#fff5f8",
+      text: "#45172b",
+    },
+    useCases: ["foodCafe", "classShop"],
+    tones: ["fun", "cute"],
+  },
+  {
+    id: "desert-afternoon",
+    name: "사막의 오후",
+    feel: "모래처럼 따끈한 오후",
+    tokens: {
+      primary: "#d9a066",
+      secondary: "#f0d2a6",
+      accent: "#8a5a1f",
+      background: "#fdf7ec",
+      text: "#3d2e1e",
+    },
+    useCases: ["foodCafe", "clubExhibit"],
+    tones: ["traditional", "clean"],
+  },
+  {
+    id: "moss-garden",
+    name: "이끼 정원",
+    feel: "이끼처럼 차분한 초록 정원",
+    tokens: {
+      primary: "#5e7d4e",
+      secondary: "#b4c7a4",
+      accent: "#3f5a32",
+      background: "#f6f8f0",
+      text: "#26301f",
+    },
+    useCases: ["clubExhibit", "service"],
+    tones: ["clean", "traditional"],
+  },
+  {
+    id: "night-study",
+    name: "밤의 서재",
+    feel: "밤샘 공부가 떠오르는 서재",
+    tokens: {
+      primary: "#2c3e50",
+      secondary: "#7f8c8d",
+      accent: "#b03a2e",
+      background: "#f7f4ee",
+      text: "#1f2a38",
+    },
+    useCases: ["service", "clubExhibit"],
+    tones: ["traditional", "clean"],
+  },
+  {
+    id: "yuzu-ade",
+    name: "유자 에이드",
+    feel: "유자처럼 상큼한 노란 에이드",
+    tokens: {
+      primary: "#f2c230",
+      secondary: "#fbe38e",
+      accent: "#2f6f4f",
+      background: "#fffef2",
+      text: "#3e3510",
+    },
+    useCases: ["foodCafe", "classShop"],
+    tones: ["fun", "cute"],
+  },
+  {
+    id: "ink-calligraphy",
+    name: "먹빛 캘리그래피",
+    feel: "붓글씨처럼 단정한 먹빛",
+    tokens: {
+      primary: "#3a3a3a",
+      secondary: "#a8a29a",
+      accent: "#8c1d18",
+      background: "#f5f0e8",
+      text: "#1f1d1b",
+    },
+    useCases: ["clubExhibit", "service"],
+    tones: ["traditional", "clean"],
+  },
+  {
+    id: "sky-workshop",
+    name: "하늘 공방",
+    feel: "맑은 하늘처럼 시원한 파랑",
+    tokens: {
+      primary: "#3e7cb1",
+      secondary: "#a8cce8",
+      accent: "#1f4e79",
+      background: "#f4f9fd",
+      text: "#16324a",
+    },
+    useCases: ["service", "clubExhibit"],
+    tones: ["clean", "fun"],
+  },
+  {
+    id: "peach-soda",
+    name: "복숭아 소다",
+    feel: "복숭아처럼 말랑한 주황",
+    tokens: {
+      primary: "#ff9e7a",
+      secondary: "#ffd4c4",
+      accent: "#a63d2f",
+      background: "#fff6f1",
+      text: "#4a2a22",
+    },
+    useCases: ["foodCafe", "classShop"],
+    tones: ["cute", "fun"],
+  },
+  {
+    id: "mint-choco",
+    name: "민트 초코",
+    feel: "민트와 초코처럼 반전 매력",
+    tokens: {
+      primary: "#2e9e8f",
+      secondary: "#b9e3dc",
+      accent: "#5b3a29",
+      background: "#f3fbf9",
+      text: "#1e3b36",
+    },
+    useCases: ["foodCafe", "classShop"],
+    tones: ["cute", "fun"],
+  },
+  {
+    id: "plum-post-office",
+    name: "자두 우체국",
+    feel: "자두처럼 진한 보랏빛 우체국",
+    tokens: {
+      primary: "#6b4c9a",
+      secondary: "#c9b6e4",
+      accent: "#4a2f7a",
+      background: "#faf7ff",
+      text: "#2a2140",
+    },
+    useCases: ["service", "clubExhibit"],
+    tones: ["traditional", "cute"],
+  },
 ];
 
-export const PALETTE_TOKEN_LABELS = {
+/** 지금 언어에 맞는 팔레트 목록 (이름·느낌이 영어 모드에서 바뀐다) */
+export const PALETTES: Palette[] = biList(KO_PALETTES, EN.palettes);
+
+const PALETTE_TOKEN_LABELS_KO: Record<PaletteTokenName, string> = {
   primary: "대표색",
   secondary: "보조색",
   accent: "포인트색",
   background: "배경색",
   text: "글자색",
-} as const;
+};
+
+const PALETTE_TOKEN_LABELS_EN: Record<PaletteTokenName, string> = {
+  primary: "Primary",
+  secondary: "Secondary",
+  accent: "Accent",
+  background: "Background",
+  text: "Text",
+};
+
+/** 지금 언어에 맞는 색 토큰 이름 */
+export const PALETTE_TOKEN_LABELS: Record<PaletteTokenName, string> = biRecord(
+  PALETTE_TOKEN_LABELS_KO,
+  PALETTE_TOKEN_LABELS_EN,
+);
 
 export const PALETTE_TOKEN_ORDER = [
   "primary",
