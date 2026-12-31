@@ -140,6 +140,78 @@ export async function buildFontEmbedCss(pair: FontPairId): Promise<string | unde
   return parts.length > 0 ? parts.join("\n") : undefined;
 }
 
+// ── 오프라인용 글꼴 미리 받기 ────────────────────────────────
+// 편집 화면에서 쓴 글꼴만 캐시되므로, 설정에서 모든 OFL 글꼴을 미리 받아 두어
+// 오프라인에서도 다른 글꼴로 바꿀 수 있게 한다.
+
+export const FONT_CACHE_NAME = "tiny-brand-lab-fonts-v1";
+
+export function allFontFamilies(): FontFamilyId[] {
+  return Object.keys(FONT_FAMILIES) as FontFamilyId[];
+}
+
+export function totalFontBytes(): number {
+  return Object.values(FONT_FAMILIES).reduce((sum, family) => sum + family.bytes, 0);
+}
+
+export async function isFontCached(family: FontFamilyId): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  try {
+    const cache = await caches.open(FONT_CACHE_NAME);
+    const response = await cache.match(`${baseUrl()}${FONT_FAMILIES[family].file}`, { ignoreVary: true });
+    return Boolean(response);
+  } catch {
+    return false;
+  }
+}
+
+export async function getOfflineFontStatus(): Promise<{ ready: number; total: number }> {
+  const families = allFontFamilies();
+  let ready = 0;
+  for (const family of families) {
+    if (await isFontCached(family)) ready += 1;
+  }
+  return { ready, total: families.length };
+}
+
+/**
+ * 모든 OFL 글꼴을 문서와 서비스 워커 캐시에 올린다.
+ * 1) document.fonts.load로 글꼴을 실제로 쓰이게 해 CSS 글꼴 요청(no-cors)을 SW가 캐시하게 하고
+ * 2) 같은 주소를 no-cors로 한 번 더 요청해 캐시를 확실히 채운다.
+ * 서비스 워커가 없으면 Cache Storage에 직접 넣어 본다(가능한 환경에서).
+ */
+export async function prepareOfflineFonts(
+  onProgress?: (done: number, total: number, family: FontFamilyId) => void,
+): Promise<{ ok: boolean; ready: number; total: number }> {
+  const families = allFontFamilies();
+  let done = 0;
+  for (const family of families) {
+    const url = `${baseUrl()}${FONT_FAMILIES[family].file}`;
+    try {
+      await loadFontFamily(family);
+      try {
+        const response = await fetch(url, { mode: "no-cors" });
+        if (!(await isFontCached(family)) && typeof caches !== "undefined") {
+          try {
+            const cache = await caches.open(FONT_CACHE_NAME);
+            await cache.put(url, response.clone());
+          } catch {
+            // opaque 응답을 저장하지 못하는 환경은 넘어간다
+          }
+        }
+      } catch {
+        // 네트워크 요청 실패: document.fonts.load가 이미 받았으면 캐시에 있을 수 있다
+      }
+    } catch {
+      // 글꼴 하나 실패는 다음 글꼴로 넘어간다
+    }
+    done += 1;
+    onProgress?.(done, families.length, family);
+  }
+  const status = await getOfflineFontStatus();
+  return { ok: status.ready === status.total, ready: status.ready, total: status.total };
+}
+
 /** 테스트용 초기화 */
 export function resetFontLoaderForTests(): void {
   loadedFamilies.clear();

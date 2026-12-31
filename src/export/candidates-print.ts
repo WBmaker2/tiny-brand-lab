@@ -1,6 +1,7 @@
 import { loadFontPair, waitForFontsReady } from "../app/fonts";
 import { TONE_LABELS } from "../data/naming";
 import type { BrandDraft, NameCandidate, Tone } from "../domain/types";
+import { L } from "../i18n/lang";
 import { fitTextBlock } from "../render/base";
 import { bodyFontStack, makeDiv, titleFontStack } from "../render/brand-mark";
 import { printSheet } from "./print";
@@ -49,7 +50,10 @@ export function renderCandidatesSheet(
     align: "left",
   });
   const sub = document.createElement("p");
-  sub.textContent = `키워드 ‘${draft.keywords[0]}’ · ‘${draft.keywords[1]}’ / 분위기 ${TONE_LABELS[pair]} / 변형 ${draft.variant + 1} · 마음에 드는 이름에 ○표 하거나 손을 들어 보세요.`;
+  sub.textContent = L(
+    `키워드 ‘${draft.keywords[0]}’ · ‘${draft.keywords[1]}’ / 분위기 ${TONE_LABELS[pair]} / 변형 ${draft.variant + 1} · 마음에 드는 이름에 ○표 하거나 손을 들어 보세요.`,
+    `Keywords “${draft.keywords[0]}” · “${draft.keywords[1]}” / Mood ${TONE_LABELS[pair]} / Variant ${draft.variant + 1} · Circle your favorite name or raise your hand to vote.`,
+  );
   Object.assign(sub.style, {
     margin: "0",
     fontSize: "16px",
@@ -139,8 +143,10 @@ export function renderCandidatesSheet(
   });
 
   const footer = document.createElement("p");
-  footer.textContent =
-    "이름 후보는 아이디어용이에요. 실제로 쓰기 전에 공식 상표 검색과 상호·도메인 중복을 꼭 확인하세요. · 브랜드 간판 연구소";
+  footer.textContent = L(
+    "이름 후보는 아이디어용이에요. 실제로 쓰기 전에 공식 상표 검색과 상호·도메인 중복을 꼭 확인하세요. · 브랜드 간판 연구소",
+    "Name candidates are just ideas. Before using one, always check for conflicts with an official trademark search and verify the business name and domain. · Tiny Brand Lab",
+  );
   Object.assign(footer.style, {
     margin: "0",
     fontSize: "13px",

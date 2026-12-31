@@ -47,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: "md",
   reducedMotion: false,
   contrastWarnings: true,
+  language: "ko",
 };
 
 export function normalizeSettings(raw: unknown): Settings {
@@ -55,6 +56,7 @@ export function normalizeSettings(raw: unknown): Settings {
     fontSize: value.fontSize === "lg" ? "lg" : "md",
     reducedMotion: value.reducedMotion === true,
     contrastWarnings: value.contrastWarnings !== false,
+    language: value.language === "en" ? "en" : "ko",
   };
 }
 
@@ -74,6 +76,10 @@ export type Store = {
   saveDraft: (draft: BrandDraft | null) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   updateProject: (id: string, patch: ProjectPatch) => BrandProject | undefined;
+  /** 되돌리기: 스냅샷 내용으로 프로젝트를 되돌린다 (id·createdAt 유지, updatedAt 갱신) */
+  restoreProject: (id: string, snapshot: BrandProject) => BrandProject | undefined;
+  /** 전체 백업 가져오기: 기존 목록을 새 목록으로 바꾼다 */
+  replaceAllProjects: (projects: BrandProject[]) => BrandProject[];
   createProjectFromDraft: (
     draft: BrandDraft,
     name: string,
@@ -227,6 +233,37 @@ export function createStore(options: StoreOptions = {}): Store {
     return updated;
   };
 
+  const restoreProject = (id: string, snapshot: BrandProject): BrandProject | undefined => {
+    const current = state.projects.find((project) => project.id === id);
+    if (!current) return undefined;
+    const normalized = normalizeProject({
+      ...snapshot,
+      id: current.id,
+      createdAt: current.createdAt,
+      updatedAt: now(),
+    });
+    if (!normalized) return undefined;
+    const projects = state.projects.map((project) => (project.id === id ? normalized : project));
+    state = { ...state, projects };
+    scheduleSave();
+    return normalized;
+  };
+
+  const replaceAllProjects = (incoming: BrandProject[]): BrandProject[] => {
+    const normalized = normalizeProjects(incoming.slice(0, MAX_PROJECTS));
+    const projects = normalized.projects.map((project) => ({
+      ...project,
+      stage: "kit" as const,
+    }));
+    state = {
+      ...state,
+      projects,
+      currentId: projects[0]?.id ?? null,
+    };
+    saveNow();
+    return projects;
+  };
+
   const createProjectFromDraft: Store["createProjectFromDraft"] = (
     draft,
     name,
@@ -344,6 +381,8 @@ export function createStore(options: StoreOptions = {}): Store {
     saveDraft,
     updateSettings,
     updateProject,
+    restoreProject,
+    replaceAllProjects,
     createProjectFromDraft,
     addImportedProject,
     duplicateProject,

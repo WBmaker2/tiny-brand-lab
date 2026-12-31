@@ -9,10 +9,12 @@ import {
   A4_PNG_PIXEL_RATIO,
   checkExport,
   getTemplate,
+  isValidPosterLink,
   LOGO_HD_PIXEL_RATIO,
   MENU_MAX_ITEMS,
   menuIssues,
   pngFilename,
+  posterScheduleLines,
   TEMPLATE_IDS,
   TEMPLATES,
 } from "../../src/domain/templates";
@@ -29,12 +31,12 @@ function project(overrides: Partial<BrandProject> = {}): BrandProject {
 }
 
 function menuItem(i: number, overrides: Partial<MenuItem> = {}): MenuItem {
-  return { id: `m${i}`, name: `메뉴 ${i}`, price: "5000", description: "설명", badge: "", ...overrides };
+  return { id: `m${i}`, name: `메뉴 ${i}`, category: "", price: "5000", description: "설명", badge: "", ...overrides };
 }
 
 describe("템플릿 메타 5종", () => {
-  it("5종이 모두 정의되어 있다", () => {
-    expect(TEMPLATE_IDS).toEqual(["sign", "logo", "menu", "poster", "guide"]);
+  it("8종이 모두 정의되어 있다", () => {
+    expect(TEMPLATE_IDS).toEqual(["sign", "logo", "menu", "poster", "guide", "card", "story", "banner"]);
     for (const id of TEMPLATE_IDS) {
       const meta = TEMPLATES[id];
       expect(meta.id).toBe(id);
@@ -111,19 +113,58 @@ describe("checkExport", () => {
   });
 
   it("포스터는 행사 제목이 필요하고, 빈 선택 항목은 안내만 한다", () => {
-    const noTitle = project({ poster: { eventTitle: "", intro: "", date: "", time: "", place: "" } });
+    const base = project();
+    const noTitle = project({ poster: { ...base.poster, eventTitle: "" } });
     const blocked = checkExport(noTitle, "poster", "print");
     expect(blocked.ok).toBe(false);
     expect(blocked.reason).toContain("행사 제목");
 
     const onlyTitle = project({
-      poster: { eventTitle: "겨울 전시회", intro: "", date: "12월 30일", time: "", place: "", },
+      poster: { ...base.poster, eventTitle: "겨울 전시회", date: "12월 30일" },
     });
     const ok = checkExport(onlyTitle, "poster", "print");
     expect(ok.ok).toBe(true);
     expect(ok.notices.join(" ")).toContain("한 줄 소개");
     expect(ok.notices.join(" ")).toContain("시간");
     expect(ok.notices.join(" ")).not.toContain("날짜");
+  });
+
+  it("스토리·명함·현수막 규격과 검사 규칙", () => {
+    expect(getTemplate("card")).toMatchObject({ width: 900, height: 540, pngPixelRatio: 2, printable: true });
+    expect(getTemplate("story")).toMatchObject({ width: 1080, height: 1920, pngPixelRatio: 1, printable: false });
+    expect(getTemplate("banner")).toMatchObject({ width: 1600, height: 400, pngPixelRatio: 2, printable: false });
+    expect(Math.round(900 * 2)).toBe(1800);
+    expect(Math.round(540 * 2)).toBe(1080);
+    expect(Math.round(1600 * 2)).toBe(3200);
+
+    const base = project();
+    // 스토리도 행사 제목이 필요하다
+    const noTitle = project({ poster: { ...base.poster, eventTitle: "" } });
+    const storyBlocked = checkExport(noTitle, "story", "png");
+    expect(storyBlocked.ok).toBe(false);
+    expect(storyBlocked.reason).toContain("행사 제목");
+    expect(checkExport(project({ poster: { ...base.poster, eventTitle: "겨울 전시" } }), "story", "png").ok).toBe(true);
+    // 스토리는 인쇄 불가, 명함은 PNG·인쇄 모두 가능
+    expect(checkExport(base, "story", "print").ok).toBe(false);
+    expect(checkExport(base, "card", "png").ok).toBe(true);
+    expect(checkExport(base, "card", "print").ok).toBe(true);
+    expect(checkExport(base, "banner", "png").ok).toBe(true);
+    expect(checkExport(base, "banner", "print").ok).toBe(false);
+  });
+
+  it("QR 링크와 프로그램 줄 나누기", () => {
+    expect(isValidPosterLink("https://example.com/a")).toBe(true);
+    expect(isValidPosterLink("http://example.com")).toBe(true);
+    expect(isValidPosterLink("example.com")).toBe(false);
+    expect(isValidPosterLink("javascript:alert(1)")).toBe(false);
+    expect(isValidPosterLink("https://a b.com")).toBe(false);
+    expect(posterScheduleLines("1시 팝콘 체험\n\n2시 그림  \n3시 공연")).toEqual([
+      "1시 팝콘 체험",
+      "2시 그림",
+      "3시 공연",
+    ]);
+    const seven = Array.from({ length: 9 }, (_, i) => `${i + 1}시`).join("\n");
+    expect(posterScheduleLines(seven)).toHaveLength(6);
   });
 
   it("대비가 낮으면 확인이 필요하고, 확인했거나 경고를 끄면 필요 없다", () => {

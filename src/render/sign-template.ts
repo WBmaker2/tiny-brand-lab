@@ -1,4 +1,5 @@
 import type { BrandProject } from "../domain/types";
+import { L } from "../i18n/lang";
 import { createAccentBar, createTemplateRoot } from "./base";
 import { makeDiv, renderMark, SYMBOL_SIZE_FACTOR } from "./brand-mark";
 import type { TemplateRenderResult } from "./types";
@@ -55,7 +56,14 @@ export function renderSignTemplate(project: BrandProject): TemplateRenderResult 
     gapPx: gap,
     className: "tbl-sign__mark",
   });
-  if (mark.overflow) warnings.push("이름이나 슬로건이 길어 일부가 잘렸어요. 조금 짧게 줄여 주세요.");
+  if (mark.overflow) {
+    warnings.push(
+      L(
+        "이름이나 슬로건이 길어 일부가 잘렸어요. 조금 짧게 줄여 주세요.",
+        "The name or slogan is too long, so part of it was cut off. Please make it a little shorter.",
+      ),
+    );
+  }
   content.appendChild(mark.el);
   el.appendChild(content);
 

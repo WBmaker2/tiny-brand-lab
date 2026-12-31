@@ -1,6 +1,7 @@
 import { getTemplate, type TemplateMeta } from "../domain/templates";
 import { effectiveTokens } from "../domain/palette";
 import type { BrandProject, PaletteTokens, TemplateId } from "../domain/types";
+import { L } from "../i18n/lang";
 import { bodyFontStack, makeDiv } from "./brand-mark";
 import { fitText } from "./fit-text";
 import { patternBackground } from "./patterns";
@@ -59,7 +60,10 @@ export function createAccentBar(tokens: PaletteTokens, heightPx: number, radius 
 }
 
 export function warningForOverflow(what: string): string {
-  return `${what}이(가) 너무 길어 일부가 잘렸어요. 조금 짧게 줄여 주세요.`;
+  return L(
+    `${what}이(가) 너무 길어 일부가 잘렸어요. 조금 짧게 줄여 주세요.`,
+    `${what} is too long, so part of it was cut off. Please make it a little shorter.`,
+  );
 }
 
 export type FitBlockOptions = {

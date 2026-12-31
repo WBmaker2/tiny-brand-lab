@@ -1,11 +1,22 @@
 import type { BrandProject, TemplateId } from "../domain/types";
+import { renderBannerTemplate } from "./banner-template";
+import { renderCardTemplate } from "./card-template";
 import { renderGuideTemplate } from "./guide-template";
 import { renderLogoTemplate } from "./logo-template";
 import { renderMenuTemplate } from "./menu-template";
 import { renderPosterTemplate } from "./poster-template";
 import { renderSignTemplate } from "./sign-template";
+import { renderStoryTemplate } from "./story-template";
 import type { TemplateRenderResult } from "./types";
 
+export { renderBannerTemplate } from "./banner-template";
+export { renderCardTemplate } from "./card-template";
+export { renderGuideTemplate } from "./guide-template";
+export { renderLogoTemplate } from "./logo-template";
+export { renderMenuTemplate } from "./menu-template";
+export { renderPosterTemplate } from "./poster-template";
+export { renderSignTemplate } from "./sign-template";
+export { renderStoryTemplate } from "./story-template";
 export type { TemplateRenderResult } from "./types";
 
 /** 활성 템플릿을 렌더한다. 미리보기·PNG·인쇄가 모두 이 함수를 쓴다 */
@@ -21,6 +32,12 @@ export function renderTemplate(project: BrandProject, template: TemplateId): Tem
       return renderPosterTemplate(project);
     case "guide":
       return renderGuideTemplate(project);
+    case "card":
+      return renderCardTemplate(project);
+    case "story":
+      return renderStoryTemplate(project);
+    case "banner":
+      return renderBannerTemplate(project);
     default:
       return renderSignTemplate(project);
   }

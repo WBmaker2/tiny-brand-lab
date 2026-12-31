@@ -1,4 +1,5 @@
 import { contrastRatio, formatRatio } from "../domain/contrast";
+import { L } from "../i18n/lang";
 import { effectiveTokens, paletteWarnings, type PaletteContrastIssue } from "../domain/palette";
 import type { BrandProject, Settings } from "../domain/types";
 import { h, replaceChildren } from "./dom";
@@ -11,9 +12,15 @@ export type ContrastBannerHandle = {
 
 function describeIssue(issue: PaletteContrastIssue): string {
   if (issue.token === "text") {
-    return `대비가 낮아요 (${formatRatio(issue.ratio)}) — 글자색과 배경색이 기준 ${issue.minRatio}:1보다 낮아 읽기 어려울 수 있어요.`;
+    return L(
+      `대비가 낮아요 (${formatRatio(issue.ratio)}) — 글자색과 배경색이 기준 ${issue.minRatio}:1보다 낮아 읽기 어려울 수 있어요.`,
+      `Low contrast (${formatRatio(issue.ratio)}) — Text and background are below the ${issue.minRatio}:1 guideline, so it may be hard to read.`,
+    );
   }
-  return `포인트색 대비가 낮아요 (${formatRatio(issue.ratio)}) — 포인트색과 배경색이 기준 ${issue.minRatio}:1보다 낮아요.`;
+  return L(
+    `포인트색 대비가 낮아요 (${formatRatio(issue.ratio)}) — 포인트색과 배경색이 기준 ${issue.minRatio}:1보다 낮아요.`,
+    `Low accent contrast (${formatRatio(issue.ratio)}) — Accent and background are below the ${issue.minRatio}:1 guideline.`,
+  );
 }
 
 /** 미리보기 위 대비 경고 배너. 고치기 버튼은 kit-editor가 넘겨준 fix를 부른다 */
@@ -31,9 +38,12 @@ export function createContrastBanner(options: {
     const fixButton = h("button", {
       type: "button",
       class: "btn btn--primary btn--sm btn-pulse contrast-banner__fix",
-      text: "고치기",
+      text: L("고치기", "Fix"),
       attrs: {
-        "aria-label": issue.token === "text" ? "글자색을 읽기 쉬운 색으로 고치기" : "포인트색을 읽기 쉬운 색으로 고치기",
+        "aria-label":
+          issue.token === "text"
+            ? L("글자색을 읽기 쉬운 색으로 고치기", "Fix the text color to a more readable color")
+            : L("포인트색을 읽기 쉬운 색으로 고치기", "Fix the accent color to a more readable color"),
         "data-testid": "fix-contrast",
       },
       on: { click: () => options.fix(issue) },
@@ -60,6 +70,8 @@ export function contrastStatus(project: BrandProject): { ratioText: string; pass
   return {
     ratioText: formatRatio(ratio),
     pass,
-    label: pass ? `대비 ${formatRatio(ratio)} · AA 통과` : `대비 ${formatRatio(ratio)} · 기준 미달`,
+    label: pass
+      ? L(`대비 ${formatRatio(ratio)} · AA 통과`, `Contrast ${formatRatio(ratio)} · AA pass`)
+      : L(`대비 ${formatRatio(ratio)} · 기준 미달`, `Contrast ${formatRatio(ratio)} · Below AA`),
   };
 }

@@ -1,12 +1,16 @@
 import {
   BLOCKED_NAMES,
-  BLOCKED_NAME_HINT,
-  MODIFIERS,
-  MODIFIER_FEEL,
-  SUFFIX_FEEL,
-  TONE_LABELS,
+  blockedNameHint,
+  modifiers,
+  modifierFeel,
+  safeFallbackNames,
+  suffixFeel,
+  toneLabel,
+  toneSuffixes,
   TONE_SUFFIXES,
 } from "../data/naming";
+import { BLOCKED_NAMES_EN } from "../data/en";
+import { L } from "../i18n/lang";
 import type { NameCandidate, NamePattern, Tone } from "./types";
 import {
   charLength,
@@ -50,7 +54,10 @@ function toMatchKey(text: string): string {
     .replace(/[\s\p{P}\p{S}_]/gu, "");
 }
 
-const BLOCKED_KEYS = BLOCKED_NAMES.map(toMatchKey).filter((k) => k.length > 0);
+// 차단 목록은 한국어·영어를 항상 함께 검사한다(어느 언어에서든 "Starbucks"·"스타벅스" 차단).
+const BLOCKED_KEYS = [...new Set([...BLOCKED_NAMES, ...BLOCKED_NAMES_EN])]
+  .map(toMatchKey)
+  .filter((k) => k.length > 0);
 
 /** 차단 목록(유명 상표·캐릭터·비속어·차별·정치 선동)에 걸리는지 */
 export function isBlockedName(name: string): boolean {
@@ -78,23 +85,46 @@ export type CustomNameResult =
 export function validateCustomName(raw: string): CustomNameResult {
   const normalized = normalizeNameInput(raw);
   const length = charLength(normalized);
-  if (length === 0) return { ok: false, reason: "이름을 입력해 주세요." };
+  if (length === 0) {
+    return { ok: false, reason: L("이름을 입력해 주세요.", "Please enter a name.") };
+  }
   if (length < MIN_NAME_LENGTH) {
-    return { ok: false, reason: "이름은 2자 이상이어야 해요." };
+    return {
+      ok: false,
+      reason: L("이름은 2자 이상이어야 해요.", "Names need at least 2 characters."),
+    };
   }
   if (length > MAX_NAME_LENGTH) {
-    return { ok: false, reason: "이름은 12자까지 쓸 수 있어요." };
+    return {
+      ok: false,
+      reason: L("이름은 12자까지 쓸 수 있어요.", "Names can be up to 12 characters."),
+    };
   }
   if (!ALLOWED_NAME_RE.test(normalized)) {
-    return { ok: false, reason: "이름에는 한글, 영문, 숫자, 공백만 쓸 수 있어요." };
+    return {
+      ok: false,
+      reason: L(
+        "이름에는 한글, 영문, 숫자, 공백만 쓸 수 있어요.",
+        "Use only Korean or English letters, numbers, and spaces.",
+      ),
+    };
   }
   if (hasTripleRepeat(normalized)) {
-    return { ok: false, reason: "같은 글자를 세 번 이어 쓰지는 말아 주세요." };
+    return {
+      ok: false,
+      reason: L(
+        "같은 글자를 세 번 이어 쓰지는 말아 주세요.",
+        "Please don't repeat the same character three times in a row.",
+      ),
+    };
   }
   if (isBlockedName(normalized)) {
     return {
       ok: false,
-      reason: `다른 이름을 생각해 보세요. ${BLOCKED_NAME_HINT}`,
+      reason: L(
+        `다른 이름을 생각해 보세요. ${blockedNameHint()}`,
+        `Try another name. ${blockedNameHint()}`,
+      ),
     };
   }
   return { ok: true, normalized };
@@ -158,48 +188,55 @@ function buildName(
 
 type CandidateMeta = { suffix?: string; mod?: string; safe?: boolean };
 
-/** 키워드 자체가 차단 목록에 걸리거나 모든 후보가 막혔을 때 쓰는 안전 후보 */
-const SAFE_FALLBACK_NAMES: Record<Tone, string[]> = {
-  cute: ["몽글가게", "콩이네", "포근마켓"],
-  clean: ["고운공방", "바른스튜디오", "단정마켓"],
-  fun: ["신나는클럽", "엉뚱연구소", "즐거운랜드"],
-  traditional: ["정다운당", "옛고을방", "한결재"],
-};
-
 function buildFeel(
   pattern: NamePattern,
   meta: CandidateMeta,
   k1: string,
   k2: string,
 ): string {
-  if (meta.safe) return "어떤 가게에나 어울리는 안전한 이름";
-  const modFeel = meta.mod ? (MODIFIER_FEEL[meta.mod] ?? "정다운") : "정다운";
-  const suffixFeel = meta.suffix ? (SUFFIX_FEEL[meta.suffix] ?? "개성 있는") : "개성 있는";
+  if (meta.safe) {
+    return L("어떤 가게에나 어울리는 안전한 이름", "A safe name that suits any shop");
+  }
+  const modFeel = meta.mod
+    ? (modifierFeel(meta.mod) ?? L("정다운", "warm and friendly"))
+    : L("정다운", "warm and friendly");
+  const sFeel = meta.suffix
+    ? (suffixFeel(meta.suffix) ?? L("개성 있는", "one of a kind"))
+    : L("개성 있는", "one of a kind");
   let feel: string;
   switch (pattern) {
     case "kw1+suffix":
-      feel = `${suffixFeel} 느낌의 짧은 이름`;
+      feel = L(`${sFeel} 느낌의 짧은 이름`, `${sFeel} short name`);
       break;
     case "mod+kw2":
-      feel = `${modFeel} 느낌의 이름`;
+      feel = L(`${modFeel} 느낌의 이름`, `${modFeel} name`);
       break;
     case "kw1+kw2":
-      feel = `${k1}, ${k2} 두 낱말을 그대로 담은 이름`;
+      feel = L(
+        `${k1}, ${k2} 두 낱말을 그대로 담은 이름`,
+        `Two words joined: ${k1} and ${k2}`,
+      );
       break;
     case "kw2+kw1":
-      feel = `${k2} 다음에 ${k1}, 순서를 바꿔 경쾌한 리듬의 이름`;
+      feel = L(
+        `${k2} 다음에 ${k1}, 순서를 바꿔 경쾌한 리듬의 이름`,
+        `Swapped order: ${k2} then ${k1}`,
+      );
       break;
     case "mod+kw1":
-      feel = `${modFeel} 느낌의 부르기 쉬운 이름`;
+      feel = L(`${modFeel} 느낌의 부르기 쉬운 이름`, `${modFeel} easy name`);
       break;
     case "mod+kw1+suffix":
-      feel = `${meta.mod ?? ""}·${k1}·${meta.suffix ?? ""} 느낌을 한데 담은 이름`.replace(
-        /^·|·$/g,
-        "",
+      feel = L(
+        `${meta.mod ?? ""}·${k1}·${meta.suffix ?? ""} 느낌을 한데 담은 이름`.replace(
+          /^·|·$/g,
+          "",
+        ),
+        `A blend of ${meta.mod ?? ""}, ${k1} and ${meta.suffix ?? ""}`,
       );
       break;
     default:
-      feel = "정다운 느낌의 이름";
+      feel = L("정다운 느낌의 이름", "A friendly, welcoming name");
   }
   return sliceChars(feel, 40);
 }
@@ -211,30 +248,51 @@ function buildReason(
   k1: string,
   k2: string,
 ): string {
-  if (meta.safe) return "쓰임에 문제가 없는 기본 후보";
+  if (meta.safe) return L("쓰임에 문제가 없는 기본 후보", "Safe default that works anywhere");
   switch (pattern) {
     case "kw1+suffix":
-      return `키워드 ‘${k1}’ + ${TONE_LABELS[tone]} 접미사 ‘-${meta.suffix}’`;
+      return L(
+        `키워드 ‘${k1}’ + ${toneLabel(tone)} 접미사 ‘-${meta.suffix}’`,
+        `Keyword ‘${k1}’ + ${toneLabel(tone)} suffix ‘-${meta.suffix}’`,
+      );
     case "mod+kw2":
-      return `수식어 ‘${meta.mod}’ + 키워드 ‘${k2}’`;
+      return L(
+        `수식어 ‘${meta.mod}’ + 키워드 ‘${k2}’`,
+        `Modifier ‘${meta.mod}’ + keyword ‘${k2}’`,
+      );
     case "kw1+kw2":
-      return `키워드 두 개를 그대로 이어 붙임 (${k1} + ${k2})`;
+      return L(
+        `키워드 두 개를 그대로 이어 붙임 (${k1} + ${k2})`,
+        `Two keywords joined as-is (${k1} + ${k2})`,
+      );
     case "kw2+kw1":
-      return `키워드 순서를 바꿔 리듬을 살림 (${k2} + ${k1})`;
+      return L(
+        `키워드 순서를 바꿔 리듬을 살림 (${k2} + ${k1})`,
+        `Keywords swapped for a bouncy rhythm (${k2} + ${k1})`,
+      );
     case "mod+kw1":
-      return `수식어 ‘${meta.mod}’ + 키워드 ‘${k1}’`;
+      return L(
+        `수식어 ‘${meta.mod}’ + 키워드 ‘${k1}’`,
+        `Modifier ‘${meta.mod}’ + keyword ‘${k1}’`,
+      );
     case "mod+kw1+suffix":
-      return `수식어 ‘${meta.mod}’ + 키워드 ‘${k1}’ + 접미사 ‘-${meta.suffix}’`;
+      return L(
+        `수식어 ‘${meta.mod}’ + 키워드 ‘${k1}’ + 접미사 ‘-${meta.suffix}’`,
+        `Modifier ‘${meta.mod}’ + keyword ‘${k1}’ + suffix ‘-${meta.suffix}’`,
+      );
     default:
-      return `키워드 ‘${k1}’, ‘${k2}’ 조합`;
+      return L(
+        `키워드 ‘${k1}’, ‘${k2}’ 조합`,
+        `Keywords ‘${k1}’ and ‘${k2}’ combined`,
+      );
   }
 }
 
 function soundHintFor(name: string): string {
   const length = charLength(name.replace(/\s+/g, ""));
-  if (length <= 5) return "짧고 발음하기 쉬워요";
-  if (length <= 8) return "부르기 좋은 길이예요";
-  return "조금 길지만 또렷하게 기억에 남아요";
+  if (length <= 5) return L("짧고 발음하기 쉬워요", "Short and easy to say");
+  if (length <= 8) return L("부르기 좋은 길이예요", "A nice length to call out");
+  return L("조금 길지만 또렷하게 기억에 남아요", "A bit long, but clear and memorable");
 }
 
 function nameKey(name: string): string {
@@ -244,24 +302,28 @@ function nameKey(name: string): string {
 /**
  * 이름 후보 5개를 결정적으로 만든다.
  * 같은 키워드·분위기·변형 번호면 항상 같은 5개가 나온다.
+ * 지금 언어(한국어·영어)에 맞는 단어 은행을 쓰며, 같은 언어 안에서는 결정적이다.
  */
 export function generateNames(input: {
   keywords: [string, string];
   tone: Tone;
   variant: number;
 }): NameCandidate[] {
-  const rawK1 = normalizeKeyword(input.keywords?.[0] ?? "") || "우리";
-  const rawK2 = normalizeKeyword(input.keywords?.[1] ?? "") || "가게";
+  const defaultK1 = L("우리", "my");
+  const defaultK2 = L("가게", "shop");
+  const rawK1 = normalizeKeyword(input.keywords?.[0] ?? "") || defaultK1;
+  const rawK2 = normalizeKeyword(input.keywords?.[1] ?? "") || defaultK2;
   // 키워드 자체가 차단 목록에 걸리면 이름에는 쓰지 않고 안전한 낱말로 바꾼다.
-  const k1 = isBlockedName(rawK1) ? "우리" : rawK1;
-  const k2 = isBlockedName(rawK2) ? "가게" : rawK2;
+  const k1 = isBlockedName(rawK1) ? defaultK1 : rawK1;
+  const k2 = isBlockedName(rawK2) ? defaultK2 : rawK2;
   const tone: Tone = input.tone in TONE_SUFFIXES ? input.tone : "cute";
   const rawVariant = Number.isFinite(input.variant) ? Math.floor(input.variant) : 0;
   const variant = Math.max(0, rawVariant);
 
   const seed = fnv1a(JSON.stringify({ k1, k2, tone, variant }));
   const rng = mulberry32(seed);
-  const suffixes = TONE_SUFFIXES[tone];
+  const suffixes = toneSuffixes(tone);
+  const mods = modifiers();
 
   type Picked = { name: string; pattern: NamePattern; meta: CandidateMeta };
   const picked: Picked[] = [];
@@ -285,14 +347,14 @@ export function generateNames(input: {
     let added = false;
     for (let attempt = 0; attempt < 10 && !added; attempt += 1) {
       const suffix = pickOne(suffixes, rng);
-      const mod = pickOne(MODIFIERS, rng);
+      const mod = pickOne(mods, rng);
       added = tryAdd(buildName(pattern, k1, k2, suffix, mod), pattern, { suffix, mod });
     }
     if (!added) {
       // 대체 패턴: 수식어 + 키워드1 + 접미사 (12자 이하일 때만)
       for (let attempt = 0; attempt < 10 && !added; attempt += 1) {
         const suffix = pickOne(suffixes, rng);
-        const mod = pickOne(MODIFIERS, rng);
+        const mod = pickOne(mods, rng);
         added = tryAdd(buildName("mod+kw1+suffix", k1, k2, suffix, mod), "mod+kw1+suffix", {
           suffix,
           mod,
@@ -306,7 +368,7 @@ export function generateNames(input: {
     { name: `${k1}${k2}`, pattern: "kw1+kw2", meta: {} },
     { name: `${k2}${k1}`, pattern: "kw2+kw1", meta: {} },
   ];
-  for (const mod of MODIFIERS) {
+  for (const mod of mods) {
     fallbackQueue.push({ name: `${mod}${k1}`, pattern: "mod+kw1", meta: { mod } });
     fallbackQueue.push({ name: `${mod}${k2}`, pattern: "mod+kw2", meta: { mod } });
     for (const suffix of suffixes) {
@@ -323,7 +385,7 @@ export function generateNames(input: {
   }
 
   // 그래도 부족하면 분위기별 안전 후보 → 숫자를 붙인 안전 후보(거의 일어나지 않음)
-  const safeNames = SAFE_FALLBACK_NAMES[tone];
+  const safeNames = safeFallbackNames(tone);
   for (const safeName of safeNames) {
     if (picked.length >= 5) break;
     tryAdd(safeName, "kw1+kw2", { safe: true });

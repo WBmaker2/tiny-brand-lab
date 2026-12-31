@@ -84,6 +84,8 @@ export default defineConfig({
             handler: "CacheFirst",
             options: {
               cacheName: "tiny-brand-lab-fonts-v1",
+              // 오프라인 전환 뒤에도 캐시가 맞도록 Vary(Origin) 검사를 건너뛴다.
+              matchOptions: { ignoreVary: true },
               expiration: { maxEntries: 12 },
               cacheableResponse: { statuses: [0, 200] },
             },

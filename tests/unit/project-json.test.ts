@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createProjectFromDraft } from "../../src/domain/brand";
 import {
-  PROJECT_JSON_MAX_BYTES,
+  BACKUP_JSON_FORMAT,
+  parseBackupJson,
   parseProjectJson,
+  PROJECT_JSON_MAX_BYTES,
+  serializeBackupJson,
   serializeProjectJson,
   validateImportedProject,
 } from "../../src/export/project-json";
@@ -165,5 +168,81 @@ describe("프로젝트 JSON 내보내기·가져오기", () => {
     const text = wrap({ ...project, name: "가" });
     const result = parseProjectJson(text);
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("전체 백업 JSON", () => {
+  const p1 = createProjectFromDraft(
+    { useCase: "classShop", keywords: ["팝콘", "구름"], tone: "cute", variant: 0 },
+    "구름팝",
+    "generated",
+    { now: 1000, id: "b-1" },
+  );
+  const p2 = createProjectFromDraft(
+    { useCase: "foodCafe", keywords: ["커피", "빵"], tone: "clean", variant: 0 },
+    "커피빵",
+    "custom",
+    { now: 2000, id: "b-2" },
+  );
+
+  it("프로젝트 여러 개를 한 파일로 내보내고 다시 가져온다", () => {
+    const text = serializeBackupJson([p1, p2], new Date("2026-12-31T00:00:00Z"));
+    const data = JSON.parse(text);
+    expect(data.format).toBe(BACKUP_JSON_FORMAT);
+    expect(data.version).toBe(1);
+    expect(data.exportedAt).toBe("2026-12-31T00:00:00.000Z");
+    expect(data.projects).toHaveLength(2);
+
+    const result = parseBackupJson(text, 9000);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.projects).toHaveLength(2);
+    expect(result.projects[0].name).toBe("구름팝");
+    expect(result.projects[1].name).toBe("커피빵");
+    expect(result.projects[0].id).not.toBe("b-1");
+    expect(result.projects[1].id).not.toBe("b-2");
+    expect(result.projects[0].id).not.toBe(result.projects[1].id);
+    expect(result.projects[0].createdAt).toBe(9000);
+    expect(result.projects[1].createdAt).toBe(9001);
+    expect(result.projects[0].slogan).toBe(p1.slogan);
+    expect(result.projects[1].paletteId).toBe(p2.paletteId);
+  });
+
+  it("형식·버전·개수·손상·용량 오류를 안내한다", () => {
+    expect(parseBackupJson("")).toMatchObject({ ok: false });
+    expect(parseBackupJson("{broken")).toMatchObject({ ok: false });
+    const projectText = serializeProjectJson(p1);
+    const notBackup = parseBackupJson(projectText);
+    expect(notBackup.ok).toBe(false);
+    if (!notBackup.ok) expect(notBackup.reason).toContain("백업");
+
+    const wrongVersion = parseBackupJson(
+      JSON.stringify({ format: BACKUP_JSON_FORMAT, version: 2, projects: [p1] }),
+    );
+    expect(wrongVersion.ok).toBe(false);
+    if (!wrongVersion.ok) expect(wrongVersion.reason).toContain("버전");
+
+    const empty = parseBackupJson(JSON.stringify({ format: BACKUP_JSON_FORMAT, version: 1, projects: [] }));
+    expect(empty.ok).toBe(false);
+
+    const tooMany = parseBackupJson(
+      JSON.stringify({
+        format: BACKUP_JSON_FORMAT,
+        version: 1,
+        projects: Array.from({ length: 11 }, () => p1),
+      }),
+    );
+    expect(tooMany.ok).toBe(false);
+    if (!tooMany.ok) expect(tooMany.reason).toContain("10개");
+
+    const brokenProject = parseBackupJson(
+      JSON.stringify({ format: BACKUP_JSON_FORMAT, version: 1, projects: [p1, { ...p2, name: "가" }] }),
+    );
+    expect(brokenProject.ok).toBe(false);
+    if (!brokenProject.ok) expect(brokenProject.reason).toContain("2번 브랜드");
+
+    const huge = parseBackupJson("a".repeat(PROJECT_JSON_MAX_BYTES + 10));
+    expect(huge.ok).toBe(false);
+    if (!huge.ok) expect(huge.reason).toContain("1MB");
   });
 });

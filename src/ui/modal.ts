@@ -19,7 +19,7 @@ export type ModalOptions = {
   title: string;
   content: ModalContent;
   buttons?: ModalButton[];
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   /** 바깥 클릭·Esc·× 버튼으로 닫을 수 있는지 (기본 true) */
   dismissible?: boolean;
   onClose?: () => void;

@@ -147,6 +147,7 @@ describe("applyProjectPatch", () => {
     const items = Array.from({ length: 11 }, (_, i) => ({
       id: `m${i}`,
       name: `메뉴${i}`,
+      category: "",
       price: "1000",
       description: "",
       badge: "" as const,

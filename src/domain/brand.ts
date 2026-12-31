@@ -1,5 +1,8 @@
+import { isFontPairId } from "../data/fonts";
 import { SYMBOL_ICONS } from "../data/icons";
+import { biRecord, getLanguage, L, locale } from "../i18n/lang";
 import { MAX_VARIANT } from "./naming";
+import { TEMPLATE_IDS } from "./templates";
 import {
   cleanTokens,
   effectiveTokens,
@@ -9,7 +12,9 @@ import {
   recommendPalettes,
 } from "./palette";
 import {
+  CARD_LINE_MAX,
   charLength,
+  MENU_CATEGORY_MAX,
   MENU_DESC_MAX,
   MENU_NAME_MAX,
   MENU_NOTE_MAX,
@@ -18,18 +23,24 @@ import {
   normalizeWhitespace,
   POSTER_FIELD_MAX,
   POSTER_INTRO_MAX,
+  POSTER_LINK_MAX,
+  POSTER_SCHEDULE_MAX,
   POSTER_TITLE_MAX,
   SLOGAN_MAX,
   sliceChars,
+  STORY_MAX,
 } from "./text";
 import type {
   BrandDraft,
   BrandProject,
+  CardFields,
   LayoutId,
   MenuItem,
+  MenuLayoutId,
   PaletteTokens,
   PatternId,
   PosterFields,
+  StoryFields,
   SymbolBadge,
   SymbolChoice,
   SymbolColorToken,
@@ -50,48 +61,104 @@ export const USE_CASES: UseCase[] = [
   "service",
   "other",
 ];
-export const USE_CASE_LABELS: Record<UseCase, string> = {
+const USE_CASE_LABELS_KO: Record<UseCase, string> = {
   classShop: "학급 가게·축제 부스",
   foodCafe: "음식점·카페",
   clubExhibit: "동아리·전시·공방",
   service: "서비스·프로젝트",
   other: "기타",
 };
+const USE_CASE_LABELS_EN: Record<UseCase, string> = {
+  classShop: "Class shop · Festival booth",
+  foodCafe: "Food · Cafe",
+  clubExhibit: "Club · Exhibit · Studio",
+  service: "Service · Project",
+  other: "Other",
+};
+export const USE_CASE_LABELS: Record<UseCase, string> = biRecord(
+  USE_CASE_LABELS_KO,
+  USE_CASE_LABELS_EN,
+);
 export const LAYOUTS: LayoutId[] = ["horizontal", "stacked", "wordmarkOnly"];
-export const LAYOUT_LABELS: Record<LayoutId, string> = {
+export const FONT_PAIR_VALUES: string[] = ["clean", "cute", "fun", "traditional", "batang", "dohyeon"];
+const LAYOUT_LABELS_KO: Record<LayoutId, string> = {
   horizontal: "가로형 (심볼 + 이름)",
   stacked: "세로형 (심볼 위, 이름 아래)",
   wordmarkOnly: "이름만",
 };
+const LAYOUT_LABELS_EN: Record<LayoutId, string> = {
+  horizontal: "Horizontal (symbol + name)",
+  stacked: "Stacked (symbol above name)",
+  wordmarkOnly: "Wordmark only",
+};
+export const LAYOUT_LABELS: Record<LayoutId, string> = biRecord(LAYOUT_LABELS_KO, LAYOUT_LABELS_EN);
 export const PATTERNS: PatternId[] = ["solid", "dots", "stripes"];
-export const PATTERN_LABELS: Record<PatternId, string> = {
+const PATTERN_LABELS_KO: Record<PatternId, string> = {
   solid: "단색",
   dots: "점",
   stripes: "줄무늬",
 };
+const PATTERN_LABELS_EN: Record<PatternId, string> = {
+  solid: "Solid",
+  dots: "Dots",
+  stripes: "Stripes",
+};
+export const PATTERN_LABELS: Record<PatternId, string> = biRecord(
+  PATTERN_LABELS_KO,
+  PATTERN_LABELS_EN,
+);
 export const SYMBOL_SIZES: SymbolSize[] = ["sm", "md", "lg"];
-export const SYMBOL_SIZE_LABELS: Record<SymbolSize, string> = {
+const SYMBOL_SIZE_LABELS_KO: Record<SymbolSize, string> = {
   sm: "작게",
   md: "보통",
   lg: "크게",
 };
+const SYMBOL_SIZE_LABELS_EN: Record<SymbolSize, string> = {
+  sm: "Small",
+  md: "Medium",
+  lg: "Large",
+};
+export const SYMBOL_SIZE_LABELS: Record<SymbolSize, string> = biRecord(
+  SYMBOL_SIZE_LABELS_KO,
+  SYMBOL_SIZE_LABELS_EN,
+);
 export const SYMBOL_BADGES: SymbolBadge[] = ["none", "circle", "rounded", "drop"];
-export const SYMBOL_BADGE_LABELS: Record<SymbolBadge, string> = {
+const SYMBOL_BADGE_LABELS_KO: Record<SymbolBadge, string> = {
   none: "없음",
   circle: "원",
   rounded: "둥근 사각형",
   drop: "물방울",
 };
+const SYMBOL_BADGE_LABELS_EN: Record<SymbolBadge, string> = {
+  none: "None",
+  circle: "Circle",
+  rounded: "Rounded square",
+  drop: "Drop",
+};
+export const SYMBOL_BADGE_LABELS: Record<SymbolBadge, string> = biRecord(
+  SYMBOL_BADGE_LABELS_KO,
+  SYMBOL_BADGE_LABELS_EN,
+);
 export const SYMBOL_COLOR_TOKENS: SymbolColorToken[] = ["accent", "background", "text", "primary"];
-export const SYMBOL_COLOR_LABELS: Record<SymbolColorToken, string> = {
+const SYMBOL_COLOR_LABELS_KO: Record<SymbolColorToken, string> = {
   accent: "포인트색",
   background: "배경색",
   text: "글자색",
   primary: "대표색",
 };
+const SYMBOL_COLOR_LABELS_EN: Record<SymbolColorToken, string> = {
+  accent: "Accent",
+  background: "Background",
+  text: "Text",
+  primary: "Primary",
+};
+export const SYMBOL_COLOR_LABELS: Record<SymbolColorToken, string> = biRecord(
+  SYMBOL_COLOR_LABELS_KO,
+  SYMBOL_COLOR_LABELS_EN,
+);
 export const MENU_BADGES: Array<MenuItem["badge"]> = ["", "추천", "인기"];
 
-const TEMPLATE_VALUES: TemplateId[] = ["sign", "logo", "menu", "poster", "guide"];
+export const MENU_LAYOUTS: MenuLayoutId[] = ["classic", "cards", "feature"];
 const SYMBOL_ID_VALUES: Array<SymbolId | "none"> = ["none", ...SYMBOL_ICONS.map((icon) => icon.id)];
 
 function cleanText(raw: unknown, max: number): string {
@@ -101,6 +168,21 @@ function cleanText(raw: unknown, max: number): string {
 
 function cleanLine(raw: unknown, max: number): string {
   return sliceChars(normalizeWhitespace(typeof raw === "string" ? raw : ""), max);
+}
+
+/** 줄바꿈을 살리면서 정리한다 (프로그램·시간표 입력용) */
+function cleanMultiline(raw: unknown, max: number): string {
+  if (typeof raw !== "string") return "";
+  const text = raw
+    .replace(/\r\n?/g, "\n")
+    .replace(/\t/g, " ")
+    .replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "")
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+  return sliceChars(text, max);
 }
 
 /** 새 프로젝트 ID 만들기 (결정성 규칙 예외: 저장 식별자) */
@@ -138,19 +220,54 @@ export function normalizeDraft(raw: unknown): BrandDraft | null {
   };
 }
 
-/** 기본 메뉴 3개 (placeholder). 사용자가 이름·가격을 바꿔 쓴다 */
+/** 기본 메뉴 3개 (placeholder). 사용자가 이름·가격을 바꿔 쓴다. 이름은 만들 때의 언어를 따른다 */
 export function defaultMenuItems(): MenuItem[] {
+  const en = getLanguage() === "en";
   return [
-    { id: "menu-1", name: "대표 메뉴", price: "문의", description: "", badge: "추천" },
-    { id: "menu-2", name: "인기 메뉴", price: "문의", description: "", badge: "인기" },
-    { id: "menu-3", name: "새 메뉴", price: "문의", description: "", badge: "" },
+    {
+      id: "menu-1",
+      name: en ? "Signature" : "대표 메뉴",
+      category: "",
+      price: "문의",
+      description: "",
+      badge: "추천",
+    },
+    {
+      id: "menu-2",
+      name: en ? "Popular" : "인기 메뉴",
+      category: "",
+      price: "문의",
+      description: "",
+      badge: "인기",
+    },
+    {
+      id: "menu-3",
+      name: en ? "New" : "새 메뉴",
+      category: "",
+      price: "문의",
+      description: "",
+      badge: "",
+    },
   ];
 }
 
 export const DEFAULT_MENU_NOTE = "가격은 사정에 따라 달라질 수 있어요.";
 
+/** 지금 언어에 맞는 기본 메뉴 안내 문구 (새 프로젝트를 만들 때 사용) */
+export function defaultMenuNote(): string {
+  return L(DEFAULT_MENU_NOTE, "Prices are subject to change.");
+}
+
 export function defaultPoster(): PosterFields {
-  return { eventTitle: "", intro: "", date: "", time: "", place: "" };
+  return { eventTitle: "", intro: "", date: "", time: "", place: "", link: "", schedule: "" };
+}
+
+export function defaultStory(): StoryFields {
+  return { nameReason: "", lookReason: "", remember: "" };
+}
+
+export function defaultCardInfo(): CardFields {
+  return { line1: "", line2: "" };
 }
 
 export function defaultSymbol(): SymbolChoice {
@@ -212,8 +329,10 @@ export function createProjectFromDraft(
     contrastAcknowledged: false,
     activeTemplate: "sign",
     menuItems: defaultMenuItems(),
-    menuNote: DEFAULT_MENU_NOTE,
+    menuNote: defaultMenuNote(),
     poster: defaultPoster(),
+    story: defaultStory(),
+    cardInfo: defaultCardInfo(),
     signAlign: "left",
     logoMode: "full",
     logoTransparent: false,
@@ -223,18 +342,19 @@ export function createProjectFromDraft(
   };
 }
 
-/** 프로젝트 복제: 이름 뒤에 " 복사"를 붙이고(12자 제한), 새 ID·시각을 준다 */
+/** 프로젝트 복제: 이름 뒤에 " 복사"(영어 " copy")를 붙이고(12자 제한), 새 ID·시각을 준다 */
 export function cloneProject(
   project: BrandProject,
   options: CreateProjectOptions = {},
 ): BrandProject {
   const now = options.now ?? Date.now();
-  const base = sliceChars(project.name.trim(), NAME_MAX - 3);
+  const suffix = L(" 복사", " copy");
+  const base = sliceChars(project.name.trim(), NAME_MAX - charLength(suffix));
   const copy: BrandProject = JSON.parse(JSON.stringify(project)) as BrandProject;
   return {
     ...copy,
     id: options.id ?? newId("b"),
-    name: `${base} 복사`,
+    name: `${base}${suffix}`,
     createdAt: now,
     updatedAt: now,
     stage: "kit",
@@ -247,6 +367,8 @@ export function normalizePrice(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
   if (trimmed === "문의") return "문의";
+  // 영어 모드에서는 안내 문구의 ‘Ask’도 가격 문의로 받아 저장 값은 ‘문의’로 통일한다.
+  if (getLanguage() === "en" && /^ask(?:\s+us)?$/i.test(trimmed)) return "문의";
   const digits = trimmed.replace(/[,\s]/g, "").replace(/원$/, "");
   if (!/^\d{1,9}$/.test(digits)) return null;
   return digits.replace(/^0+(?=\d)/, "");
@@ -255,12 +377,13 @@ export function normalizePrice(raw: string): string | null {
 /** 화면·템플릿에 보여 줄 가격 문자열 */
 export function formatPrice(price: string): string {
   const trimmed = price.trim();
-  if (trimmed === "문의") return "문의";
+  if (trimmed === "문의") return L("문의", "Ask us");
+  if (getLanguage() === "en" && /^ask(?:\s+us)?$/i.test(trimmed)) return "Ask us";
   const digits = trimmed.replace(/[,\s]/g, "");
   if (/^\d{1,9}$/.test(digits)) {
-    return `${Number(digits).toLocaleString("ko-KR")}원`;
+    return `${Number(digits).toLocaleString(locale())}${L("원", " won")}`;
   }
-  return trimmed || "문의";
+  return trimmed || L("문의", "Ask us");
 }
 
 function isPriceLike(price: string): boolean {
@@ -276,6 +399,7 @@ function sanitizeMenuItem(raw: unknown, index: number): MenuItem | null {
   return {
     id: typeof value.id === "string" && value.id.trim() ? value.id : `menu-${index + 1}`,
     name: cleanText(value.name, MENU_NAME_MAX),
+    category: cleanLine(value.category, MENU_CATEGORY_MAX),
     price: cleanText(value.price, 12),
     description: cleanText(value.description, MENU_DESC_MAX),
     badge,
@@ -290,6 +414,25 @@ function sanitizePoster(raw: unknown): PosterFields {
     date: cleanText(value.date, POSTER_FIELD_MAX),
     time: cleanText(value.time, POSTER_FIELD_MAX),
     place: cleanText(value.place, POSTER_FIELD_MAX),
+    link: cleanText(value.link, POSTER_LINK_MAX),
+    schedule: cleanMultiline(value.schedule, POSTER_SCHEDULE_MAX),
+  };
+}
+
+function sanitizeStory(raw: unknown): StoryFields {
+  const value = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    nameReason: cleanText(value.nameReason, STORY_MAX),
+    lookReason: cleanText(value.lookReason, STORY_MAX),
+    remember: cleanText(value.remember, STORY_MAX),
+  };
+}
+
+function sanitizeCardInfo(raw: unknown): CardFields {
+  const value = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    line1: cleanText(value.line1, CARD_LINE_MAX),
+    line2: cleanText(value.line2, CARD_LINE_MAX),
   };
 }
 
@@ -317,7 +460,7 @@ export function normalizeProject(raw: unknown): BrandProject | null {
   const value = raw as Record<string, unknown>;
   if (typeof value.id !== "string" || value.id.trim() === "") return null;
   const now = Date.now();
-  const base = createProjectFromDraft(createEmptyDraft(), "이름 없는 브랜드", "custom", {
+  const base = createProjectFromDraft(createEmptyDraft(), L("이름 없는 브랜드", "Untitled Brand"), "custom", {
     now,
     id: value.id,
   });
@@ -372,24 +515,28 @@ export function normalizeProject(raw: unknown): BrandProject | null {
     slogan: cleanLine(value.slogan, SLOGAN_MAX),
     paletteId: paletteId ? paletteId.id : null,
     customPalette,
-    fontPair: TONES.includes(value.fontPair as Tone) ? (value.fontPair as Tone) : tone,
+    fontPair: isFontPairId(value.fontPair) ? value.fontPair : tone,
     symbol: sanitizeSymbol(value.symbol),
     layout: LAYOUTS.includes(value.layout as LayoutId) ? (value.layout as LayoutId) : "horizontal",
     backgroundPattern: PATTERNS.includes(value.backgroundPattern as PatternId)
       ? (value.backgroundPattern as PatternId)
       : "solid",
     contrastAcknowledged: value.contrastAcknowledged === true,
-    activeTemplate: TEMPLATE_VALUES.includes(value.activeTemplate as TemplateId)
+    activeTemplate: TEMPLATE_IDS.includes(value.activeTemplate as TemplateId)
       ? (value.activeTemplate as TemplateId)
       : "sign",
     menuItems,
     menuNote: typeof value.menuNote === "string" ? cleanLine(value.menuNote, MENU_NOTE_MAX) : base.menuNote,
     poster: sanitizePoster(value.poster),
+    story: sanitizeStory(value.story),
+    cardInfo: sanitizeCardInfo(value.cardInfo),
     signAlign: value.signAlign === "center" ? "center" : "left",
     logoMode: value.logoMode === "symbolOnly" ? "symbolOnly" : "full",
     logoTransparent: value.logoTransparent === true,
     logoPngSize: value.logoPngSize === "2048" ? "2048" : "1080",
-    menuLayout: value.menuLayout === "cards" ? "cards" : "classic",
+    menuLayout: MENU_LAYOUTS.includes(value.menuLayout as MenuLayoutId)
+      ? (value.menuLayout as MenuLayoutId)
+      : "classic",
     posterLayout: value.posterLayout === "split" ? "split" : "center",
   };
 }
@@ -450,6 +597,12 @@ export function applyProjectPatch(
       .slice(0, 8);
   }
   if (patch.poster !== undefined) next.poster = sanitizePoster(patch.poster);
+  if (patch.story !== undefined) next.story = sanitizeStory(patch.story);
+  if (patch.cardInfo !== undefined) next.cardInfo = sanitizeCardInfo(patch.cardInfo);
+  if (patch.fontPair !== undefined && isFontPairId(patch.fontPair)) next.fontPair = patch.fontPair;
+  if (patch.menuLayout !== undefined && MENU_LAYOUTS.includes(patch.menuLayout)) {
+    next.menuLayout = patch.menuLayout;
+  }
   if (patch.menuNote !== undefined) next.menuNote = cleanText(patch.menuNote, MENU_NOTE_MAX);
   if (patch.logoPngSize !== undefined) {
     next.logoPngSize = patch.logoPngSize === "2048" ? "2048" : "1080";

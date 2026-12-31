@@ -4,8 +4,21 @@
  * node scripts/validate-content.mjs 로 실행한다. 문제가 있으면 종료 코드 1.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+// 데이터 모듈이 확장자 없는 상대 경로(../i18n/lang)를 불러올 때 .ts 파일을 찾도록 돕는다.
+// (Vite·TypeScript는 그대로 해석하지만 Node의 네이티브 TS 실행은 확장자가 필요하다.)
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith(".") && !/\.[cm]?[jt]s$/i.test(specifier) && context.parentURL) {
+      const candidate = new URL(`${specifier}.ts`, context.parentURL);
+      if (existsSync(fileURLToPath(candidate))) return nextResolve(`${specifier}.ts`, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
@@ -31,6 +44,11 @@ const ICON_IDS = [
   "popcorn", "cup", "bread", "book", "pencil", "brush", "star", "heart",
   "cloud", "sun", "moon", "note", "leaf", "flower", "tree", "fruit",
   "robot", "ball", "bike", "camera", "lamp", "box", "wave", "house",
+  "icecream", "cake", "cookie", "soup", "noodle", "tea", "candy",
+  "rain", "snow", "fire", "wind", "mountain", "sprout",
+  "scissors", "ruler", "globe", "puzzle",
+  "gamepad", "film", "ticket", "mic",
+  "gift", "bag", "shirt",
 ];
 const SYMBOL_TAGS = ["food", "nature", "study", "activity", "life"];
 const TOKENS = ["primary", "secondary", "accent", "background", "text"];
@@ -116,7 +134,7 @@ function ratio(a, b) {
   const { PALETTES } = await load("src/data/palettes.ts");
   if (!Array.isArray(PALETTES)) fail("palettes.ts: PALETTES 배열이 없어요.");
   else {
-    if (PALETTES.length !== 12) fail(`팔레트는 12종이어야 해요. (지금 ${PALETTES.length}종)`);
+    if (PALETTES.length !== 24) fail(`팔레트는 24종이어야 해요. (지금 ${PALETTES.length}종)`);
     const ids = new Set();
     const names = new Set();
     let lowText = 0;
@@ -146,19 +164,19 @@ function ratio(a, b) {
     if (lowText < 1) fail("대비 경고를 경험할 수 있게 text/background 대비가 낮은 팔레트가 1종 이상 있어야 해요.");
     if (lowText > 2) fail(`의도적으로 낮은 팔레트가 너무 많아요: ${lowText}종`);
     if (lowAccent < 1) fail("accent/background 대비가 낮은 팔레트가 1종 이상 있어야 해요.");
-    notes.push(`팔레트 12종 (의도적 저대비: text ${lowText}종, accent ${lowAccent}종)`);
+    notes.push(`팔레트 24종 (의도적 저대비: text ${lowText}종, accent ${lowAccent}종)`);
   }
 }
 
 // 4) 폰트 4종·OFL 라이선스 파일·실제 파일
 {
   const { FONT_PAIRS, FONT_FAMILIES, familiesForPair } = await load("src/data/fonts.ts");
-  if (!Array.isArray(FONT_PAIRS) || FONT_PAIRS.length !== 4) {
-    fail(`폰트 페어는 4종이어야 해요. (지금 ${FONT_PAIRS?.length ?? 0}종)`);
+  if (!Array.isArray(FONT_PAIRS) || FONT_PAIRS.length !== 6) {
+    fail(`폰트 페어는 6종이어야 해요. (지금 ${FONT_PAIRS?.length ?? 0}종)`);
   } else {
     const pairIds = FONT_PAIRS.map((p) => p.id);
-    if (new Set(pairIds).size !== 4 || !TONES.every((t) => pairIds.includes(t))) {
-      fail(`폰트 페어 ID가 분위기 4종과 맞지 않아요: ${pairIds.join(", ")}`);
+    if (new Set(pairIds).size !== 6 || !TONES.every((t) => pairIds.includes(t))) {
+      fail(`폰트 페어 ID가 6종(분위기 4종 포함)과 맞지 않아요: ${pairIds.join(", ")}`);
     }
     const usedFamilies = new Set();
     for (const pair of FONT_PAIRS) {
@@ -199,15 +217,15 @@ function ratio(a, b) {
         fail(`폰트 출처가 공식 배포처가 아니에요: ${familyId}`);
       }
     }
-    notes.push(`폰트 4종·woff2 ${usedFamilies.size}개 파일·OFL.txt 확인`);
+    notes.push(`폰트 6종·woff2 ${usedFamilies.size}개 파일·OFL.txt 확인`);
   }
 }
 
 // 5) 아이콘 24종: ID·이름·태그·외부 참조 금지
 {
   const { SYMBOL_ICONS, ICON_VIEWBOX, ICON_STROKE_WIDTH } = await load("src/data/icons.ts");
-  if (!Array.isArray(SYMBOL_ICONS) || SYMBOL_ICONS.length !== 24) {
-    fail(`아이콘은 24종이어야 해요. (지금 ${SYMBOL_ICONS?.length ?? 0}종)`);
+  if (!Array.isArray(SYMBOL_ICONS) || SYMBOL_ICONS.length !== 48) {
+    fail(`아이콘은 48종이어야 해요. (지금 ${SYMBOL_ICONS?.length ?? 0}종)`);
   } else {
     if (ICON_VIEWBOX !== "0 0 64 64") fail("아이콘 viewBox는 0 0 64 64여야 해요.");
     if (!(ICON_STROKE_WIDTH > 0)) fail("아이콘 선 굵기가 없어요.");
@@ -234,7 +252,7 @@ function ratio(a, b) {
         fail(`아이콘 ‘${icon.id}’에 검색 키워드가 없어요.`);
       }
     }
-    notes.push("아이콘 24종 (ID·이름 중복 없음, 외부 참조 없음)");
+    notes.push("아이콘 48종 (ID·이름 중복 없음, 외부 참조 없음)");
   }
 }
 
@@ -259,14 +277,14 @@ function ratio(a, b) {
   if (!existsSync(registry)) fail("src/domain/templates.ts 가 없어요.");
   else {
     const text = readFileSync(registry, "utf8");
-    for (const id of ["sign", "logo", "menu", "poster", "guide"]) {
+    for (const id of ["sign", "logo", "menu", "poster", "guide", "card", "story", "banner"]) {
       if (!new RegExp(`\\b${id}:\\s*\\{`).test(text)) fail(`템플릿 정의가 없어요: ${id}`);
     }
     if (!/width:\s*1200,\s*\n\s*height:\s*400/.test(text)) fail("간판 크기(1200×400) 정의가 없어요.");
     if (!/width:\s*1080,\s*\n\s*height:\s*1080/.test(text)) fail("로고 카드 크기(1080×1080) 정의가 없어요.");
     if (!/width:\s*794,\s*\n\s*height:\s*1123/.test(text)) fail("A4 템플릿 크기(794×1123) 정의가 없어요.");
   }
-  for (const file of ["sign", "logo", "menu", "poster", "guide"]) {
+  for (const file of ["sign", "logo", "menu", "poster", "guide", "card", "story", "banner"]) {
     if (!existsSync(join(root, `src/render/${file}-template.ts`))) {
       fail(`템플릿 렌더 파일이 없어요: src/render/${file}-template.ts`);
     }

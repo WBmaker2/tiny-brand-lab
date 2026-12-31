@@ -1,3 +1,6 @@
+import { isEnglish } from "../i18n/lang";
+import { KEYWORD_TAGS_EN } from "./en";
+
 /** 추천 키워드 태그 40개 (한국어) */
 export const KEYWORD_TAGS = [
   "팝콘",
@@ -43,3 +46,8 @@ export const KEYWORD_TAGS = [
 ] as const;
 
 export type KeywordTag = (typeof KEYWORD_TAGS)[number];
+
+/** 지금 언어에 맞는 추천 키워드 태그 40개 (영어 모드에서는 1~6자 영문·숫자) */
+export function getKeywordTags(): readonly string[] {
+  return isEnglish() ? KEYWORD_TAGS_EN : KEYWORD_TAGS;
+}

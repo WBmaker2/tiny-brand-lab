@@ -4,6 +4,7 @@ import { pickReadableColor } from "../domain/contrast";
 import { formatRatio } from "../domain/contrast";
 import { contrastRatio } from "../domain/contrast";
 import type { BrandProject, PaletteTokens } from "../domain/types";
+import { L } from "../i18n/lang";
 import { createAccentBar, createTemplateRoot, fitTextBlock } from "./base";
 import {
   bodyFontStack,
@@ -53,7 +54,9 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
   });
   const warnings: string[] = [];
   const pushOverflow = (overflow: boolean, what: string) => {
-    if (overflow) warnings.push(`${what}이(가) 길어 일부가 잘렸어요.`);
+    if (overflow) {
+      warnings.push(L(`${what}이(가) 길어 일부가 잘렸어요.`, `${what} is too long and was cut off.`));
+    }
   };
   const pair = getFontPair(project.fontPair);
   const padX = 52;
@@ -70,9 +73,9 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
   });
 
   // ── 머리말 ──────────────────────────────────────────────
-  const name = project.name.trim() || "브랜드 이름";
+  const name = project.name.trim() || L("브랜드 이름", "Brand name");
   const header = makeDiv("tbl-guide__header", { display: "flex", flexDirection: "column", flex: "none" });
-  const heading = fitTextBlock(`${name} · 브랜드 가이드`, {
+  const heading = fitTextBlock(L(`${name} · 브랜드 가이드`, `${name} · Brand Guide`), {
     maxWidth: innerWidth,
     maxLines: 1,
     baseSize: 38,
@@ -83,7 +86,7 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
     align: "left",
     className: "tbl-guide__title",
   });
-  pushOverflow(heading.overflow, "가이드 제목");
+  pushOverflow(heading.overflow, L("가이드 제목", "Guide title"));
   header.appendChild(heading.el);
   const bar = createAccentBar(tokens, 6, 3);
   Object.assign(bar.style, { marginTop: "12px" });
@@ -159,7 +162,7 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
       gapPx: gap,
       className: "tbl-guide__logo-mark",
     });
-    pushOverflow(mark.overflow, `${labelText} 이름`);
+    pushOverflow(mark.overflow, L(`${labelText} 이름`, `${labelText} name`));
     const stage = makeDiv("", {
       display: "flex",
       alignItems: "center",
@@ -173,13 +176,21 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
     return box;
   };
 
-  logoRow.append(makeLogoBox("horizontal", "가로형 로고"), makeLogoBox("stacked", "세로형 로고"));
+  logoRow.append(
+    makeLogoBox("horizontal", L("가로형 로고", "Horizontal logo")),
+    makeLogoBox("stacked", L("세로형 로고", "Stacked logo")),
+  );
   content.appendChild(logoRow);
 
   // ── 슬로건 ──────────────────────────────────────────────
   const sloganSection = makeDiv("tbl-guide__section", { marginTop: "16px", flex: "none" });
-  sloganSection.appendChild(sectionLabel("슬로건", tokens, project.fontPair));
-  const slogan = project.slogan.trim() || "아직 슬로건이 없어요. 브랜드 설정에서 슬로건을 넣어 보세요.";
+  sloganSection.appendChild(sectionLabel(L("슬로건", "Slogan"), tokens, project.fontPair));
+  const slogan =
+    project.slogan.trim() ||
+    L(
+      "아직 슬로건이 없어요. 브랜드 설정에서 슬로건을 넣어 보세요.",
+      "No slogan yet. Add one in the brand settings.",
+    );
   const sloganBlock = fitTextBlock(slogan, {
     maxWidth: innerWidth,
     maxLines: 1,
@@ -189,13 +200,30 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
     color: tokens.text,
     lineHeight: 1.35,
   });
-  pushOverflow(sloganBlock.overflow, "슬로건");
+  pushOverflow(sloganBlock.overflow, L("슬로건", "Slogan"));
   sloganSection.appendChild(sloganBlock.el);
+  const remember = project.story.remember.trim();
+  if (remember) {
+    const rememberBlock = fitTextBlock(
+      L(`기억할 한 가지: ${remember}`, `One thing to remember: ${remember}`),
+      {
+      maxWidth: innerWidth,
+      maxLines: 2,
+      baseSize: 18,
+      minSize: 12,
+      fontFamily: bodyFontStack(project.fontPair),
+      color: tokens.text,
+      lineHeight: 1.35,
+    });
+    pushOverflow(rememberBlock.overflow, L("기억할 한 가지", "One thing to remember"));
+    Object.assign(rememberBlock.el.style, { marginTop: "4px" });
+    sloganSection.appendChild(rememberBlock.el);
+  }
   content.appendChild(sloganSection);
 
   // ── 팔레트 5색 + hex ────────────────────────────────────
   const paletteSection = makeDiv("tbl-guide__section", { marginTop: "14px", flex: "none" });
-  paletteSection.appendChild(sectionLabel("팔레트", tokens, project.fontPair));
+  paletteSection.appendChild(sectionLabel(L("팔레트", "Palette"), tokens, project.fontPair));
   const swatches = makeDiv("tbl-guide__swatches", {
     display: "grid",
     gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
@@ -234,7 +262,10 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
   paletteSection.appendChild(swatches);
   const ratioText = document.createElement("p");
   const textRatio = contrastRatio(tokens.text, tokens.background);
-  ratioText.textContent = `글자색과 배경색 대비 ${formatRatio(textRatio)} (기준 4.5:1 ${textRatio >= 4.5 ? "통과" : "미달"})`;
+  ratioText.textContent = L(
+    `글자색과 배경색 대비 ${formatRatio(textRatio)} (기준 4.5:1 ${textRatio >= 4.5 ? "통과" : "미달"})`,
+    `Text/background contrast ${formatRatio(textRatio)} (target 4.5:1 ${textRatio >= 4.5 ? "Pass" : "Fail"})`,
+  );
   Object.assign(ratioText.style, {
     margin: "8px 0 0",
     fontSize: "13px",
@@ -247,9 +278,12 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
 
   // ── 폰트 ────────────────────────────────────────────────
   const fontSection = makeDiv("tbl-guide__section", { marginTop: "14px", flex: "none" });
-  fontSection.appendChild(sectionLabel("폰트", tokens, project.fontPair));
+  fontSection.appendChild(sectionLabel(L("폰트", "Fonts"), tokens, project.fontPair));
   const fontInfo = document.createElement("p");
-  fontInfo.textContent = `제목 ${pair.titleFamily} · 본문 ${pair.bodyFamily} (OFL)`;
+  fontInfo.textContent = L(
+    `제목 ${pair.titleFamily} · 본문 ${pair.bodyFamily} (OFL)`,
+    `Title ${pair.titleFamily} · Body ${pair.bodyFamily} (OFL)`,
+  );
   Object.assign(fontInfo.style, {
     margin: "0 0 8px",
     fontSize: "17px",
@@ -268,7 +302,9 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
     gap: "3px",
     boxSizing: "border-box",
   });
-  const titleSample = fitTextBlock(`“${name}” 제목 글자 가나다라마바사`, {
+  const titleSample = fitTextBlock(
+    L(`“${name}” 제목 글자 가나다라마바사`, `“${name}” Title sample ABCDEFG`),
+    {
     maxWidth: innerWidth - 34,
     maxLines: 1,
     baseSize: 25,
@@ -277,8 +313,10 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
     color: tokens.text,
     lineHeight: 1.25,
   });
-  pushOverflow(titleSample.overflow, "제목 글자 견본");
-  const bodySample = fitTextBlock("한입, 구름처럼 가벼운 팝콘 123 ABC", {
+  pushOverflow(titleSample.overflow, L("제목 글자 견본", "Title font sample"));
+  const bodySample = fitTextBlock(
+    L("한입, 구름처럼 가벼운 팝콘 123 ABC", "One bite, cloud-light popcorn 123 ABC"),
+    {
     maxWidth: innerWidth - 34,
     maxLines: 1,
     baseSize: 17,
@@ -293,11 +331,11 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
 
   // ── 사용 팁 ─────────────────────────────────────────────
   const tipsSection = makeDiv("tbl-guide__section", { marginTop: "14px", flex: "none" });
-  tipsSection.appendChild(sectionLabel("사용 팁", tokens, project.fontPair));
+  tipsSection.appendChild(sectionLabel(L("사용 팁", "Usage tips"), tokens, project.fontPair));
   const tips = [
-    "로고 둘레에 심볼 크기만큼 여백을 둬요.",
-    "글자와 배경 대비 4.5:1 이상을 지켜요.",
-    "대표색 한 가지를 중심으로 써요.",
+    L("로고 둘레에 심볼 크기만큼 여백을 둬요.", "Leave clear space around the logo equal to the symbol size."),
+    L("글자와 배경 대비 4.5:1 이상을 지켜요.", "Keep text-to-background contrast at 4.5:1 or higher."),
+    L("대표색 한 가지를 중심으로 써요.", "Build around one main brand color."),
   ];
   const tipList = makeDiv("tbl-guide__tips", { display: "flex", flexDirection: "column", gap: "6px" });
   const tipDotColor = pickReadableColor(
@@ -351,8 +389,14 @@ export function renderGuideTemplate(project: BrandProject): TemplateRenderResult
     flex: "none",
   });
   for (const line of [
-    "폰트 라이선스: OFL(Open Font License) · 아이콘·패턴·팔레트: 자체 제작",
-    "※ 이름 사용 전 공식 상표 검색으로 중복을 꼭 확인하세요. 이 이름은 아이디어용이에요.",
+    L(
+      "폰트 라이선스: OFL(Open Font License) · 아이콘·패턴·팔레트: 자체 제작",
+      "Font license: OFL (Open Font License) · Icons, patterns, palettes: made in-house",
+    ),
+    L(
+      "※ 이름 사용 전 공식 상표 검색으로 중복을 꼭 확인하세요. 이 이름은 아이디어용이에요.",
+      "※ Before using a name, always check for conflicts in an official trademark search. This name is just an idea.",
+    ),
   ]) {
     const p = document.createElement("p");
     p.textContent = line;

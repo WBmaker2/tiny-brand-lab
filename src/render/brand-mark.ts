@@ -13,6 +13,7 @@ import type {
   SymbolId,
   TemplateId,
 } from "../domain/types";
+import { L } from "../i18n/lang";
 import { fitText } from "./fit-text";
 import { patternBackground } from "./patterns";
 
@@ -428,21 +429,36 @@ export function renderBrandThumbnail(project: BrandProject, sizePx = 92): HTMLEl
 export function previewSummary(project: BrandProject, template: TemplateId): string {
   const tokens = effectiveTokens(project);
   const ratio = formatRatio(contrastRatio(tokens.text, tokens.background));
-  const name = project.name.trim() || "이름 없음";
+  const name = project.name.trim() || L("이름 없음", "Untitled");
   const slogan = project.slogan.trim();
   switch (template) {
     case "sign":
-      return `간판 미리보기: ${name}${slogan ? `, ${slogan}` : ""}, 대비 ${ratio}`;
+      return L(
+        `간판 미리보기: ${name}${slogan ? `, ${slogan}` : ""}, 대비 ${ratio}`,
+        `Sign preview: ${name}${slogan ? `, ${slogan}` : ""}, contrast ${ratio}`,
+      );
     case "logo":
-      return `로고 카드 미리보기: ${name}${project.logoMode === "symbolOnly" ? " 심볼" : ""}, 대비 ${ratio}`;
+      return L(
+        `로고 카드 미리보기: ${name}${project.logoMode === "symbolOnly" ? " 심볼" : ""}, 대비 ${ratio}`,
+        `Logo card preview: ${name}${project.logoMode === "symbolOnly" ? " symbol" : ""}, contrast ${ratio}`,
+      );
     case "menu":
-      return `메뉴판 미리보기: ${name}, 메뉴 ${project.menuItems.length}개, 대비 ${ratio}`;
+      return L(
+        `메뉴판 미리보기: ${name}, 메뉴 ${project.menuItems.length}개, 대비 ${ratio}`,
+        `Menu preview: ${name}, ${project.menuItems.length} menu items, contrast ${ratio}`,
+      );
     case "poster":
-      return `포스터 미리보기: ${project.poster.eventTitle.trim() || "제목 없음"}, ${name}, 대비 ${ratio}`;
+      return L(
+        `포스터 미리보기: ${project.poster.eventTitle.trim() || "제목 없음"}, ${name}, 대비 ${ratio}`,
+        `Poster preview: ${project.poster.eventTitle.trim() || "Untitled"}, ${name}, contrast ${ratio}`,
+      );
     case "guide":
-      return `브랜드 가이드 카드 미리보기: ${name}, 대비 ${ratio}`;
+      return L(
+        `브랜드 가이드 카드 미리보기: ${name}, 대비 ${ratio}`,
+        `Brand guide card preview: ${name}, contrast ${ratio}`,
+      );
     default:
-      return `미리보기: ${name}, 대비 ${ratio}`;
+      return L(`미리보기: ${name}, 대비 ${ratio}`, `Preview: ${name}, contrast ${ratio}`);
   }
 }
 

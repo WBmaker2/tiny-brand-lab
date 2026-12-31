@@ -11,20 +11,23 @@ import {
   SYMBOL_SIZES,
   SYMBOL_SIZE_LABELS,
 } from "../domain/brand";
+import { L } from "../i18n/lang";
 import type { BrandProject, SymbolBadge, SymbolColorToken, SymbolId, SymbolSize, SymbolTag } from "../domain/types";
 import { renderSymbolSvg } from "../render/brand-mark";
 import { h, setChecked, setInputValue } from "./dom";
 import type { KitControl, KitControlContext } from "./kit-context";
 
 const TAGS: Array<SymbolTag | "all"> = ["all", "food", "nature", "study", "activity", "life"];
-const SIZE_OPTIONS: Array<[SymbolSize, string]> = SYMBOL_SIZES.map((s) => [s, SYMBOL_SIZE_LABELS[s]]);
-const BADGE_OPTIONS: Array<[SymbolBadge, string]> = SYMBOL_BADGES.map((b) => [b, SYMBOL_BADGE_LABELS[b]]);
-const COLOR_OPTIONS: Array<[SymbolColorToken, string]> = SYMBOL_COLOR_TOKENS.map((c) => [c, SYMBOL_COLOR_LABELS[c]]);
 
 /** 심볼 선택: 없음 + 24종(태그 필터·검색) + 크기·배지·색 */
 export function createSymbolPicker(ctx: KitControlContext): KitControl {
   let activeTag: SymbolTag | "all" = "all";
   let query = "";
+
+  // 언어 전환 시에도 최신 라벨을 읽도록 함수 안에서 만든다
+  const SIZE_OPTIONS: Array<[SymbolSize, string]> = SYMBOL_SIZES.map((s) => [s, SYMBOL_SIZE_LABELS[s]]);
+  const BADGE_OPTIONS: Array<[SymbolBadge, string]> = SYMBOL_BADGES.map((b) => [b, SYMBOL_BADGE_LABELS[b]]);
+  const COLOR_OPTIONS: Array<[SymbolColorToken, string]> = SYMBOL_COLOR_TOKENS.map((c) => [c, SYMBOL_COLOR_LABELS[c]]);
 
   const iconOptions = new Map<SymbolId | "none", { label: HTMLElement; input: HTMLInputElement }>();
   const sizeInputs = new Map<SymbolSize, HTMLInputElement>();
@@ -33,12 +36,19 @@ export function createSymbolPicker(ctx: KitControlContext): KitControl {
   const controlsWrap = h("div", { class: "symbol-extra" });
   const noSymbolNote = h("p", {
     class: "field__hint symbol-none-note",
-    text: "심볼을 고르면 크기·모양 배지·아이콘 색을 바꿀 수 있어요.",
+    text: L(
+      "심볼을 고르면 크기·모양 배지·아이콘 색을 바꿀 수 있어요.",
+      "Pick a symbol to change its size, shape badge, and icon color.",
+    ),
   });
-  const emptyFilter = h("p", { class: "field__hint", text: "조건에 맞는 심볼이 없어요. 다른 낱말로 찾아보세요.", hidden: true });
+  const emptyFilter = h("p", {
+    class: "field__hint",
+    text: L("조건에 맞는 심볼이 없어요. 다른 낱말로 찾아보세요.", "No symbols match. Try another word."),
+    hidden: true,
+  });
   const grid = h("div", {
     class: "symbol-grid",
-    attrs: { role: "radiogroup", "aria-label": "브랜드 심볼 24종" },
+    attrs: { role: "radiogroup", "aria-label": L("브랜드 심볼 48종", "48 brand symbols") },
   });
 
   const selectSymbol = (id: SymbolId | "none") => {
@@ -47,12 +57,14 @@ export function createSymbolPicker(ctx: KitControlContext): KitControl {
     const nextBadge = id !== "none" && current.symbol.badge === "none" ? "circle" : current.symbol.badge;
     ctx.update(
       { symbol: { ...current.symbol, id, badge: nextBadge } },
-      id === "none" ? "심볼을 없앴어요." : `‘${iconName(id)}’ 심볼을 골랐어요.`,
+      id === "none"
+        ? L("심볼을 없앴어요.", "Removed the symbol.")
+        : L(`‘${iconName(id)}’ 심볼을 골랐어요.`, `Selected the ‘${iconName(id)}’ symbol.`),
     );
   };
 
   const iconName = (id: SymbolId | "none"): string =>
-    id === "none" ? "없음" : (SYMBOL_ICONS.find((icon) => icon.id === id)?.name ?? id);
+    id === "none" ? L("없음", "None") : (SYMBOL_ICONS.find((icon) => icon.id === id)?.name ?? id);
 
   // "없음" 옵션
   {
@@ -65,10 +77,10 @@ export function createSymbolPicker(ctx: KitControlContext): KitControl {
     });
     const label = h(
       "label",
-      { class: "icon-option icon-option--none", attrs: { "data-symbol": "none", title: "심볼 없음" } },
+      { class: "icon-option icon-option--none", attrs: { "data-symbol": "none", title: L("심볼 없음", "No symbol") } },
       input,
       h("span", { class: "icon-option__glyph", text: "∅", attrs: { "aria-hidden": "true" } }),
-      h("span", { class: "icon-option__name", text: "없음" }),
+      h("span", { class: "icon-option__name", text: L("없음", "None") }),
     );
     iconOptions.set("none", { label, input });
     grid.appendChild(label);
@@ -113,7 +125,7 @@ export function createSymbolPicker(ctx: KitControlContext): KitControl {
   };
 
   const tagButtons = TAGS.map((tag) => {
-    const text = tag === "all" ? "전체" : SYMBOL_TAG_LABELS[tag];
+    const text = tag === "all" ? L("전체", "All") : SYMBOL_TAG_LABELS[tag];
     const button = h("button", {
       type: "button",
       class: "chip-toggle",
@@ -138,8 +150,8 @@ export function createSymbolPicker(ctx: KitControlContext): KitControl {
     type: "search",
     class: "input input--search",
     id: "kit-symbol-search",
-    placeholder: "심볼 찾기 (예: 팝콘, 별, 바다)",
-    attrs: { "aria-label": "심볼 검색" },
+    placeholder: L("심볼 찾기 (예: 팝콘, 별, 바다)", "Search symbols (e.g. popcorn, star, sea)"),
+    attrs: { "aria-label": L("심볼 검색", "Search symbols") },
     on: {
       input: () => {
         query = searchInput.value;
@@ -151,7 +163,7 @@ export function createSymbolPicker(ctx: KitControlContext): KitControl {
   // 크기
   const sizeGroup = h(
     "div",
-    { class: "segmented", attrs: { role: "radiogroup", "aria-label": "심볼 크기" } },
+    { class: "segmented", attrs: { role: "radiogroup", "aria-label": L("심볼 크기", "Symbol size") } },
     SIZE_OPTIONS.map(([value, label]) => {
       const input = h("input", {
         type: "radio",
@@ -174,7 +186,7 @@ export function createSymbolPicker(ctx: KitControlContext): KitControl {
   // 모양 배지
   const badgeGroup = h(
     "div",
-    { class: "segmented segmented--wrap", attrs: { role: "radiogroup", "aria-label": "모양 배지" } },
+    { class: "segmented segmented--wrap", attrs: { role: "radiogroup", "aria-label": L("모양 배지", "Shape badge") } },
     BADGE_OPTIONS.map(([value, label]) => {
       const input = h("input", {
         type: "radio",
@@ -206,12 +218,17 @@ export function createSymbolPicker(ctx: KitControlContext): KitControl {
   });
 
   controlsWrap.append(
-    h("div", { class: "kit-field" }, h("span", { class: "kit-field__label", text: "크기" }), sizeGroup),
-    h("div", { class: "kit-field" }, h("span", { class: "kit-field__label", text: "모양 배지" }), badgeGroup),
+    h("div", { class: "kit-field" }, h("span", { class: "kit-field__label", text: L("크기", "Size") }), sizeGroup),
+    h(
+      "div",
+      { class: "kit-field" },
+      h("span", { class: "kit-field__label", text: L("모양 배지", "Shape badge") }),
+      badgeGroup,
+    ),
     h(
       "div",
       { class: "kit-field kit-field--inline" },
-      h("label", { class: "kit-field__label", for: "kit-symbol-color", text: "아이콘 색" }),
+      h("label", { class: "kit-field__label", for: "kit-symbol-color", text: L("아이콘 색", "Icon color") }),
       colorSelect,
     ),
   );
@@ -221,7 +238,11 @@ export function createSymbolPicker(ctx: KitControlContext): KitControl {
     { class: "symbol-picker" },
     h("div", { class: "symbol-filters" },
       searchInput,
-      h("div", { class: "chip-toggles", attrs: { role: "group", "aria-label": "심볼 종류로 거르기" } }, tagButtons),
+      h(
+        "div",
+        { class: "chip-toggles", attrs: { role: "group", "aria-label": L("심볼 종류로 거르기", "Filter by symbol type") } },
+        tagButtons,
+      ),
     ),
     emptyFilter,
     grid,

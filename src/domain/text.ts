@@ -24,9 +24,16 @@ export const NAME_MAX = 12;
 export const SLOGAN_MAX = 30;
 export const MENU_NAME_MAX = 20;
 export const MENU_DESC_MAX = 30;
+export const MENU_CATEGORY_MAX = 10;
 export const POSTER_TITLE_MAX = 30;
 export const POSTER_INTRO_MAX = 80;
 export const POSTER_FIELD_MAX = 30;
+export const POSTER_LINK_MAX = 300;
+export const POSTER_SCHEDULE_MAX = 200;
+export const SCHEDULE_MAX_LINES = 6;
+export const STORY_MAX = 80;
+export const CARD_LINE_MAX = 30;
+export const NAME_MIN = 2;
 
 /** 이름 입력 정규화: NFC, 제어문자 제거, 앞뒤 공백 제거, 연속 공백 1칸 */
 export function normalizeNameInput(raw: string): string {

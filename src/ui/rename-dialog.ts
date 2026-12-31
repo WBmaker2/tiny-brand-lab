@@ -1,4 +1,5 @@
 import { validateCustomName } from "../domain/naming";
+import { L } from "../i18n/lang";
 import { createTextField, type TextFieldHandle } from "./fields";
 import { openModal } from "./modal";
 
@@ -26,17 +27,20 @@ export function openRenameDialog(currentName: string): Promise<string | null> {
     };
 
     const handle = openModal({
-      title: "브랜드 이름 바꾸기",
+      title: L("브랜드 이름 바꾸기", "Rename brand"),
       size: "sm",
       onClose: () => finish(null),
       content: () => {
         field = createTextField({
           id: "rename-input",
-          label: "새 이름",
+          label: L("새 이름", "New name"),
           value: currentName,
           maxLength: 12,
           showCount: true,
-          hint: "2~12자, 한글·영문·숫자·공백. 사용 전 상표 검색으로 확인하세요.",
+          hint: L(
+            "2~12자, 한글·영문·숫자·공백. 사용 전 상표 검색으로 확인하세요.",
+            "2–12 characters: Korean/English letters, numbers, spaces. Check trademarks before use.",
+          ),
           onKeydown: (event) => {
             if (event.key === "Enter") {
               event.preventDefault();
@@ -48,7 +52,7 @@ export function openRenameDialog(currentName: string): Promise<string | null> {
       },
       buttons: [
         {
-          label: "취소",
+          label: L("취소", "Cancel"),
           variant: "ghost",
           action: (close) => {
             finish(null);
@@ -56,7 +60,7 @@ export function openRenameDialog(currentName: string): Promise<string | null> {
           },
         },
         {
-          label: "저장",
+          label: L("저장", "Save"),
           variant: "primary",
           autofocus: true,
           action: () => submit(),
